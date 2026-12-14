@@ -1,10 +1,13 @@
 """Rebuild the reference edit from the raw take + original assets.
-Usage: python3 -I render.py <spec.json> <out.mp4>
+Usage: python3 -I render.py <spec.json> <out.mp4> [--fast]
+  --fast  x264 veryfast/crf18 instead of slow/crf16 (no visible difference on a phone, ~2x faster)
 """
 import json, subprocess, sys, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
 spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]
+FAST = '--fast' in sys.argv[3:]
+PRESET, CRF = ('veryfast', '18') if FAST else ('slow', '16')
 W, H, FPS = 1080, 1920, 30
 N = spec['frames']
 
@@ -96,6 +99,23 @@ vids = []
 for v in spec['videos']:
     p, sz = vid_reader(v); vids.append(dict(v=v, p=p, sz=sz, last=None))
 
+# ---------- direct path: nothing drawn on top (dead-space-only cuts) -> one ffmpeg pass, no Python frames ----------
+segs = spec['segments']; src = spec['main']
+if not layers and not spec['videos'] and not spec.get('aroll_color'):
+    cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
+    for i, s in enumerate(segs):
+        n = round(s['dur'] * 30); vs = s.get('vstart', s['start']); as_ = s.get('astart', vs)
+        cmd += ['-ss', f'{vs:.5f}', '-t', f'{s["dur"] + 0.2:.5f}', '-i', src]
+        fl.append(f"[{i}:v]fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
+        fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS[a{i}]")
+        cat.append(f"[v{i}][a{i}]")
+    fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[v][a]")
+    open(OUT + '.f.txt', 'w').write(';\n'.join(fl))
+    cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
+            '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+            '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '44100', '-movflags', '+faststart', OUT]
+    subprocess.run(cmd, check=True); print('done', OUT, '(direct)'); sys.exit()
+
 # ---------- A-roll ----------
 segs = spec['segments']; src = spec['main']
 fv = []; fa = []; vi = []; ai = []
@@ -120,13 +140,18 @@ def aroll_frames():
 AR = aroll_frames()
 CM = np.array(spec['aroll_color'], np.float32) if spec.get('aroll_color') else None
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
-                        '-i', OUT + '.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
+                        '-i', OUT + '.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
                         '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
                         '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
 layers.sort(key=lambda l: l[2])
 for n in range(N):
     buf = next(AR, b'')
     if len(buf) < W * H * 3: print('A-roll ended early at', n); break
+    active = CM is not None or any(a <= n <= b for a, b, z, L in layers) or any(vd['v']['in'] <= n <= vd['v']['out'] for vd in vids)
+    if not active:                       # plain A-roll frame: pass the bytes straight through
+        enc.stdin.write(buf)
+        if n % 150 == 0: print('frame', n, flush=True)
+        continue
     fr = np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32)
     if CM is not None: fr = fr * CM[:, 0] + CM[:, 1]
     for a, b, z, L in layers:

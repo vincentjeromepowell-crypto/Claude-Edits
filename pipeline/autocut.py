@@ -55,9 +55,14 @@ for i, it in enumerate(items):
                 if m['keep']: m.update(keep=False, why=f'part of abandoned take (redone from #{b["k"]})')
             break
         if j == i + 1 and it['n'] <= 5 and b['s'] - it['e'] < 4:   # short fragment right before a restart
-            fa, fb = it['text'].split()[0], b['text'].split()[0]       # same opening word (that's/that), mumbled rest
-            if fa not in ('and', 'so', 'but') and fa[:4] == fb[:4] and it['conf'] < 0.85:
-                it.update(keep=False, why=f'false start of #{b["k"]} (same opening, conf {it["conf"]:.2f})'); break
+            fa, fb = it['text'].split()[0], b['text'].split()[0]
+            same_open = fa not in ('and', 'so', 'but') and fa[:4] == fb[:4] and it['conf'] < 0.85   # "that's how..." -> "that taught..."
+            A, head = it['text'].split(), b['text'].split()[:7]          # fragment's last two words restart the next line:
+            tail = ' '.join(A[-2:]) if len(A) >= 2 else ''              # "tell me exactly" -> "that taught me exactly what"
+            pairs = [' '.join(head[q:q + 2]) for q in range(len(head) - 1)]
+            rejoin = tail and content(tail) and any(difflib.SequenceMatcher(None, tail, x).ratio() > .8 for x in pairs)
+            if same_open or rejoin:
+                it.update(keep=False, why=f'false start of #{b["k"]} (' + (f'picks up again at "{tail}"' if rejoin else f'same opening, conf {it["conf"]:.2f}') + ')'); break
 
 # snap edges to the quietest 10 ms within +-60 ms
 wf = wave.open(WAV); sr = wf.getframerate(); a = np.frombuffer(wf.readframes(wf.getnframes()), np.int16).astype(np.float32)

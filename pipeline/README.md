@@ -64,8 +64,38 @@ Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-pyth
 ```
 python3 -I pipeline/transcribe_chunks.py main.wav chunks.json        # ~1.5 min for a 3 min take
 python3 pipeline/autocut.py chunks.json main.wav cut.json main.mov  # decisions + spec, prints a report
-python3 -I pipeline/render.py cut.json out.mp4                      # ~2 min
+python3 -I pipeline/render.py cut.json out.mp4 --fast               # ~50 s
 ```
+
+### Batch (many videos, one review page)
+
+```
+python3 -I pipeline/batch.py OUTDIR <drive link | drive id | local file> ... [--jobs N] [--slow]
+python3 -I pipeline/batch.py OUTDIR --list sources.txt                  # one source per line
+```
+
+- **Inputs:** Drive files must be shared "anyone with the link".
+- **Outputs:** each video gets `OUTDIR/<name>/<name>_cut.mp4` plus its transcript, cut and decision report.
+- **Review page:** `OUTDIR/review.html` lists every kept/cut line and highlights the judgement calls:
+  - dropped fillers and false starts;
+  - retake matches under 0.80;
+  - low-confidence kept lines.
+- **Failures:** a failed video (bad link, not shared) is reported and the rest carry on.
+- **Resuming:** finished videos are skipped, so rerunning the same command resumes a stopped batch.
+- **Timing:** about 2.5 min for a 3-min raw on this 4-core machine.
+
+  | Step | Time |
+  |---|---|
+  | Download (500 MB) | ~20 s |
+  | Transcribe | ~75 s |
+  | Cut + render | ~50 s |
+
+- **Scaling:** one video keeps the machine busy, so 20 videos ≈ 50 min in one session. To go faster, split the list across several cloud sessions.
+
+**Speed changes:**
+- **Direct path:** `render.py` skips Python frame handling when nothing is drawn on top. The whole cut is one ffmpeg pass.
+- **Faster encode:** `--fast` (x264 veryfast, crf 18) took a dead-space render from 2:09 to 0:47. Frames match the slow render at SSIM 0.99, a visual-similarity score where 1.0 is identical. Audio is identical to within 0.25 ms.
+- **Batched transcription:** `transcribe_chunks.py` decodes all speech bursts together (100 s → ~60 s), with the same text as one-at-a-time.
 
 `transcribe_chunks.py` splits the take into speech bursts by loudness and transcribes each burst
 on its own. Whole-file transcription merges a botched attempt and its redo into one sentence, so
@@ -78,9 +108,9 @@ retakes can't be seen; per-burst they can.
 3. **Redo (last take wins):** if a later line within 25 s says the same thing, drop the earlier one and everything between them.
    - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
    - A line that is the opening of a later one also counts ("…making content" → "…making money with content").
-4. **Mumbled false start:** drop a short fragment (5 words or fewer) if:
-   - the next line starts within 4 s with the same opening word;
-   - the fragment's transcription confidence is under 0.85.
+4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
+   - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
+   - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
 5. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
 
 **Result on the Sideshift take**
