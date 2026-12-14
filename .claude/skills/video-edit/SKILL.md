@@ -14,7 +14,8 @@ For each raw recording it:
 1. Splits the take into speech bursts by loudness and transcribes each burst on its own.
 2. Drops noise, filler-only bursts ("so, like"), mumbled false starts, and every earlier attempt of a line
    that was said again within 25 s. The last take wins, so Vincent never has to say a cue word; he just restarts the line.
-3. Cuts the pauses with tight padding (0.05 s before, 0.12 s after) on the quietest nearby point.
+3. Tightens every line: any silence over 0.1 s (measured against Vincent's own voice level) is cut down to 0.1 s.
+   Breaths, sighs and mic handling are dropped, and a line starts on its first word. This matches his human editor's pacing.
 4. Renders a 1080x1920 30 fps MP4 with the original audio.
 
 Validated on the Sideshift video: it kept the same 20 lines as Vincent's human editor, with the same 45.27 s runtime.

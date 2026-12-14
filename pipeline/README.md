@@ -117,7 +117,23 @@ retakes can't be seen; per-burst they can.
    - A single repeated word is only cut if it's a function word ("it's it's"), not "very very".
    - A stray "yeah/okay/um" at the very start or end of a line is cut too.
    - Cuts inside a line use word timings; everywhere else the burst edges are used, because word timings run wide.
-6. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
+6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
+   - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.
+   - **Never-loud stretches are dropped:** a stretch that never gets within 12 dB of the voice is not words (breaths, sighs, mic handling, clicks), so it goes. The exception is a softer stretch, within 18 dB, where the transcript heard a word; that is kept, so a soft last word survives.
+   - **Line edges follow the voice:** the true start and end of a line can extend past the burst detector to where the voice fades ("dropshippi-ng"). Edges at a restart cut don't extend.
+   - **Click-free cuts:** every cut gets a 4 ms audio fade.
+   - **Validation:**
+
+     | Measure | Result |
+     |---|---|
+     | Human editor's Sideshift cut | longest pause 0.19 s, one pause over 0.1 s |
+     | All four auto cuts | longest pause 0.12 s |
+     | Sideshift runtime | 46.1 s (human 45.3 s) |
+     | Re-transcribed outputs | every word present |
+
+   - **Batch 1 problems it fixed:** a quiet mic (room −75 dB) made breaths, sighs and mic handling count as speech, which gave 1.4 s of mic fumbling before the first word, a sigh kept after a restart cut, and pauses up to 2.1 s.
+   - **Side effect:** more jump cuts (0.6–0.8 per second vs the human's 0.44 on Sideshift), because new recordings pause mid-sentence. Punch-ins (level 4) are the usual way to hide them.
+7. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
 
 **Result on the Sideshift take**
 
