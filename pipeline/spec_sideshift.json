@@ -1,0 +1,784 @@
+{
+ "frames": 1358,
+ "main": "/tmp/claude-0/s/984930115078/scratchpad/main/main.mov",
+ "segments": [
+  {
+   "ref_in": 0,
+   "ref_out": 76,
+   "start": 2.8666666666666667,
+   "dur": 2.566666666666667,
+   "vstart": 2.85,
+   "astart": 2.8666666666666667
+  },
+  {
+   "ref_in": 77,
+   "ref_out": 146,
+   "start": 9.916666666666668,
+   "dur": 2.3333333333333335,
+   "vstart": 9.9,
+   "astart": 9.916643990929705
+  },
+  {
+   "ref_in": 147,
+   "ref_out": 190,
+   "start": 15.833333333333334,
+   "dur": 1.4666666666666666,
+   "vstart": 15.816666666666666,
+   "astart": 15.833333333333334
+  },
+  {
+   "ref_in": 191,
+   "ref_out": 223,
+   "start": 20.183333333333334,
+   "dur": 1.1,
+   "vstart": 20.166666666666668,
+   "astart": 20.183356009070295
+  },
+  {
+   "ref_in": 224,
+   "ref_out": 261,
+   "start": 24.016666666666666,
+   "dur": 1.2666666666666666,
+   "vstart": 24.0,
+   "astart": 24.016643990929705
+  },
+  {
+   "ref_in": 262,
+   "ref_out": 324,
+   "start": 30.166666666666668,
+   "dur": 2.1,
+   "vstart": 30.150000000000002,
+   "astart": 30.166621315192746
+  },
+  {
+   "ref_in": 325,
+   "ref_out": 379,
+   "start": 38.46666666666667,
+   "dur": 1.8333333333333333,
+   "vstart": 38.45,
+   "astart": 38.46666666666667
+  },
+  {
+   "ref_in": 380,
+   "ref_out": 476,
+   "start": 46.13333333333333,
+   "dur": 3.2333333333333334,
+   "vstart": 46.11666666666667,
+   "astart": 46.13333333333333
+  },
+  {
+   "ref_in": 477,
+   "ref_out": 553,
+   "start": 69.03333333333333,
+   "dur": 2.566666666666667,
+   "vstart": 69.01666666666667,
+   "astart": 69.0332879818594
+  },
+  {
+   "ref_in": 554,
+   "ref_out": 595,
+   "start": 72.43333333333334,
+   "dur": 1.4,
+   "vstart": 72.41666666666667,
+   "astart": 72.43328798185942
+  },
+  {
+   "ref_in": 596,
+   "ref_out": 656,
+   "start": 79.88333333333333,
+   "dur": 2.033333333333333,
+   "vstart": 79.86666666666666,
+   "astart": 79.88498866213152
+  },
+  {
+   "ref_in": 657,
+   "ref_out": 743,
+   "start": 88.01666666666667,
+   "dur": 2.9,
+   "vstart": 88.0,
+   "astart": 88.01827664399093
+  },
+  {
+   "ref_in": 744,
+   "ref_out": 828,
+   "start": 96.36666666666666,
+   "dur": 2.8333333333333335,
+   "vstart": 96.35,
+   "astart": 96.36829931972788
+  },
+  {
+   "ref_in": 829,
+   "ref_out": 931,
+   "start": 104.2,
+   "dur": 3.433333333333333,
+   "vstart": 104.18333333333334,
+   "astart": 104.20163265306122
+  },
+  {
+   "ref_in": 932,
+   "ref_out": 1021,
+   "start": 114.9,
+   "dur": 3.0,
+   "vstart": 114.88333333333334,
+   "astart": 114.90331065759638
+  },
+  {
+   "ref_in": 1022,
+   "ref_out": 1080,
+   "start": 123.65,
+   "dur": 1.9666666666666666,
+   "vstart": 123.63333333333334,
+   "astart": 123.65333333333334
+  },
+  {
+   "ref_in": 1081,
+   "ref_out": 1145,
+   "start": 142.9,
+   "dur": 2.1666666666666665,
+   "vstart": 142.88333333333335,
+   "astart": 142.90498866213153
+  },
+  {
+   "ref_in": 1146,
+   "ref_out": 1230,
+   "start": 150.91666666666669,
+   "dur": 2.8333333333333335,
+   "vstart": 150.9,
+   "astart": 150.92167800453515
+  },
+  {
+   "ref_in": 1231,
+   "ref_out": 1309,
+   "start": 161.46666666666667,
+   "dur": 2.6333333333333333,
+   "vstart": 161.45,
+   "astart": 161.4716553287982
+  },
+  {
+   "ref_in": 1310,
+   "ref_out": 1357,
+   "start": 168.25,
+   "dur": 1.6,
+   "vstart": 168.23333333333332,
+   "astart": 168.25501133786847
+  }
+ ],
+ "title": {
+  "in": 0,
+  "out": 76,
+  "font": "/tmp/claude-0/s/984930115078/scratchpad/fonts/TikTokSans-standard.ttf",
+  "size": 64,
+  "track": -1,
+  "stroke": 4,
+  "lines": [
+   {
+    "text": "Side Hustles that",
+    "cx": 534,
+    "baseline": 275
+   },
+   {
+    "text": "pay $200/hr",
+    "cx": 498,
+    "baseline": 344
+   }
+  ],
+  "emoji": {
+   "char": "💰",
+   "box": [
+    714,
+    292,
+    50,
+    57
+   ],
+   "stroke": 2
+  },
+  "axes": [
+   12,
+   100,
+   540,
+   0
+  ],
+  "dy": 0
+ },
+ "captions": {
+  "font": "/tmp/claude-0/s/984930115078/scratchpad/fonts/TikTokSans-standard.ttf",
+  "size": 59,
+  "track": -2.5,
+  "stroke": 4,
+  "cx": 540,
+  "baseline": 981,
+  "cues": [
+   {
+    "text": "I'm thirty two",
+    "in": 1,
+    "out": 18
+   },
+   {
+    "text": "years old,",
+    "in": 19,
+    "out": 31
+   },
+   {
+    "text": "and I make,",
+    "in": 32,
+    "out": 47
+   },
+   {
+    "text": "like,",
+    "in": 48,
+    "out": 50
+   },
+   {
+    "text": "two hundred dollars",
+    "in": 51,
+    "out": 67
+   },
+   {
+    "text": "an hour.",
+    "in": 68,
+    "out": 76
+   },
+   {
+    "text": "And I don't",
+    "in": 77,
+    "out": 85
+   },
+   {
+    "text": "even need to",
+    "in": 86,
+    "out": 96
+   },
+   {
+    "text": "leave the house",
+    "in": 97,
+    "out": 119
+   },
+   {
+    "text": "or the hotel",
+    "in": 120,
+    "out": 137
+   },
+   {
+    "text": "to do it.",
+    "in": 138,
+    "out": 149
+   },
+   {
+    "text": "And no,",
+    "in": 150,
+    "out": 161
+   },
+   {
+    "text": "it's not TikTok",
+    "in": 162,
+    "out": 181
+   },
+   {
+    "text": "shop.",
+    "in": 182,
+    "out": 193
+   },
+   {
+    "text": "It's not dropshipping,",
+    "in": 194,
+    "out": 225
+   },
+   {
+    "text": "and I'm not",
+    "in": 226,
+    "out": 242
+   },
+   {
+    "text": "trying to scam",
+    "in": 243,
+    "out": 257
+   },
+   {
+    "text": "you.",
+    "in": 258,
+    "out": 262
+   },
+   {
+    "text": "All you need",
+    "in": 263,
+    "out": 275
+   },
+   {
+    "text": "to do is",
+    "in": 276,
+    "out": 284
+   },
+   {
+    "text": "work one to",
+    "in": 285,
+    "out": 301
+   },
+   {
+    "text": "two hours per",
+    "in": 302,
+    "out": 317
+   },
+   {
+    "text": "day,",
+    "in": 318,
+    "out": 325
+   },
+   {
+    "text": "and you'll get",
+    "in": 326,
+    "out": 334
+   },
+   {
+    "text": "payouts just like",
+    "in": 335,
+    "out": 376
+   },
+   {
+    "text": "this.",
+    "in": 377,
+    "out": 398
+   },
+   {
+    "text": "So like,",
+    "in": 399,
+    "out": 409
+   },
+   {
+    "text": "save this video",
+    "in": 410,
+    "out": 431
+   },
+   {
+    "text": "so it doesn't",
+    "in": 432,
+    "out": 442
+   },
+   {
+    "text": "get lost in",
+    "in": 443,
+    "out": 459
+   },
+   {
+    "text": "your timeline.",
+    "in": 460,
+    "out": 477
+   },
+   {
+    "text": "First,",
+    "in": 478,
+    "out": 482
+   },
+   {
+    "text": "you're gonna go",
+    "in": 483,
+    "out": 493
+   },
+   {
+    "text": "to this app",
+    "in": 494,
+    "out": 502
+   },
+   {
+    "text": "called SideShift and",
+    "in": 503,
+    "out": 534
+   },
+   {
+    "text": "make a free",
+    "in": 535,
+    "out": 544
+   },
+   {
+    "text": "account.",
+    "in": 545,
+    "out": 555
+   },
+   {
+    "text": "And, yes,",
+    "in": 556,
+    "out": 566
+   },
+   {
+    "text": "it's actually free.",
+    "in": 567,
+    "out": 595
+   },
+   {
+    "text": "And quite literally,",
+    "in": 596,
+    "out": 614
+   },
+   {
+    "text": "it only takes",
+    "in": 615,
+    "out": 632
+   },
+   {
+    "text": "two minutes to",
+    "in": 633,
+    "out": 649
+   },
+   {
+    "text": "do it.",
+    "in": 650,
+    "out": 656
+   },
+   {
+    "text": "Once you're in",
+    "in": 657,
+    "out": 667
+   },
+   {
+    "text": "the app,",
+    "in": 668,
+    "out": 673
+   },
+   {
+    "text": "you're gonna see",
+    "in": 674,
+    "out": 691
+   },
+   {
+    "text": "dozens,",
+    "in": 692,
+    "out": 704
+   },
+   {
+    "text": "if not hundreds",
+    "in": 705,
+    "out": 730
+   },
+   {
+    "text": "of brands.",
+    "in": 731,
+    "out": 743
+   },
+   {
+    "text": "And every single",
+    "in": 744,
+    "out": 763
+   },
+   {
+    "text": "one wants to",
+    "in": 764,
+    "out": 778
+   },
+   {
+    "text": "pay you to",
+    "in": 779,
+    "out": 793
+   },
+   {
+    "text": "make simple videos",
+    "in": 794,
+    "out": 820
+   },
+   {
+    "text": "for them.",
+    "in": 821,
+    "out": 829
+   },
+   {
+    "text": "I'm talking simple.",
+    "in": 830,
+    "out": 860
+   },
+   {
+    "text": "Twenty to sixty",
+    "in": 861,
+    "out": 888
+   },
+   {
+    "text": "second videos.",
+    "in": 889,
+    "out": 909
+   },
+   {
+    "text": "Nothing complicated.",
+    "in": 910,
+    "out": 931
+   },
+   {
+    "text": "And they're willing",
+    "in": 932,
+    "out": 952
+   },
+   {
+    "text": "to pay hundreds",
+    "in": 953,
+    "out": 976
+   },
+   {
+    "text": "to thousands of",
+    "in": 977,
+    "out": 1000
+   },
+   {
+    "text": "dollars at a",
+    "in": 1001,
+    "out": 1016
+   },
+   {
+    "text": "time.",
+    "in": 1017,
+    "out": 1022
+   },
+   {
+    "text": "I've already made",
+    "in": 1023,
+    "out": 1037
+   },
+   {
+    "text": "over fifty thousand",
+    "in": 1038,
+    "out": 1061
+   },
+   {
+    "text": "dollars doing this.",
+    "in": 1062,
+    "out": 1081
+   },
+   {
+    "text": "I learned everything",
+    "in": 1082,
+    "out": 1102
+   },
+   {
+    "text": "I need to",
+    "in": 1103,
+    "out": 1112
+   },
+   {
+    "text": "know from this",
+    "in": 1113,
+    "out": 1127
+   },
+   {
+    "text": "free training.",
+    "in": 1128,
+    "out": 1146
+   },
+   {
+    "text": "that taught me",
+    "in": 1147,
+    "out": 1166
+   },
+   {
+    "text": "exactly what to",
+    "in": 1167,
+    "out": 1189
+   },
+   {
+    "text": "do to start",
+    "in": 1190,
+    "out": 1202
+   },
+   {
+    "text": "making five figure",
+    "in": 1203,
+    "out": 1223
+   },
+   {
+    "text": "months.",
+    "in": 1224,
+    "out": 1231
+   },
+   {
+    "text": "so if you're",
+    "in": 1232,
+    "out": 1243
+   },
+   {
+    "text": "actually serious about",
+    "in": 1244,
+    "out": 1261
+   },
+   {
+    "text": "making money with",
+    "in": 1262,
+    "out": 1277
+   },
+   {
+    "text": "content in twenty",
+    "in": 1278,
+    "out": 1295
+   },
+   {
+    "text": "twenty seven",
+    "in": 1296,
+    "out": 1310
+   },
+   {
+    "text": "Comment training,",
+    "in": 1311,
+    "out": 1336
+   },
+   {
+    "text": "and I'll send",
+    "in": 1337,
+    "out": 1349
+   },
+   {
+    "text": "it to you.",
+    "in": 1350,
+    "out": 1357
+   }
+  ],
+  "axes": [
+   18,
+   105,
+   460,
+   0
+  ],
+  "dy": 0
+ },
+ "images": [
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/200c8fbd-image.png",
+   "x": 371,
+   "y": 1024,
+   "w": 337,
+   "h": 337,
+   "in": 170,
+   "out": 198
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/3d887e1e-image.jpg",
+   "x": 262,
+   "y": 1042,
+   "w": 557,
+   "h": 312,
+   "in": 199,
+   "out": 224
+  },
+  {
+   "src": "/tmp/claude-0/s/984930115078/scratchpad/build/scam.png",
+   "x": 281,
+   "y": 1042,
+   "w": 518,
+   "h": 389,
+   "in": 225,
+   "out": 261
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/ccb1768b-image.jpg",
+   "x": 85,
+   "y": 104,
+   "w": 911,
+   "h": 1713,
+   "in": 380,
+   "out": 398,
+   "blur": {
+    "rect": [
+     38,
+     61,
+     605,
+     1652
+    ],
+    "k": 160,
+    "side": "left",
+    "coef": [
+     0.14736007153987885,
+     0.6303947567939758,
+     26.126453399658203
+    ],
+    "grain": 6.0
+   }
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/d365323a-image.jpg",
+   "x": 58,
+   "y": 1020,
+   "w": 963,
+   "h": 831,
+   "in": 495,
+   "out": 584
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/593ed9b3-image.jpg",
+   "x": 142,
+   "y": 1126,
+   "w": 396,
+   "h": 239,
+   "in": 956,
+   "out": 1016
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/1d849894-image.jpg",
+   "x": 555,
+   "y": 1151,
+   "w": 430,
+   "h": 187,
+   "in": 986,
+   "out": 1014
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/504f85d2-image.jpg",
+   "x": 144,
+   "y": 1023,
+   "w": 792,
+   "h": 142,
+   "in": 1040,
+   "out": 1081
+  }
+ ],
+ "stickers": [
+  {
+   "src": "/tmp/claude-0/s/984930115078/scratchpad/build/circle.png",
+   "x": 452,
+   "y": 896,
+   "in": 547,
+   "out": 584
+  }
+ ],
+ "videos": [
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/56c95e2a-ScreenRecording_12-13-2026_09-00-22_1.mp4",
+   "start": 0.033,
+   "speed": 2.0,
+   "w": 956,
+   "h": 2070,
+   "x": 62,
+   "y": -316,
+   "crop": [
+    62,
+    1032,
+    956,
+    722
+   ],
+   "in": 688,
+   "out": 955
+  },
+  {
+   "src": "/root/.claude/uploads/6269f648-2ec4-5ccd-b1fb-7a8f9b7bea54/184d868f-not_influencers_take_1.mp4",
+   "start": 0.0,
+   "speed": 1.0,
+   "w": 1080,
+   "h": 608,
+   "x": 0,
+   "y": 1021,
+   "crop": [
+    0,
+    1021,
+    1080,
+    608
+   ],
+   "in": 1131,
+   "out": 1239
+  }
+ ],
+ "aroll_color": [
+  [
+   0.9913,
+   1.18
+  ],
+  [
+   1.0104,
+   -1.14
+  ],
+  [
+   0.9965,
+   4.04
+  ]
+ ]
+}

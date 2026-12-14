@@ -1,0 +1,150 @@
+"""Rebuild the reference edit from the raw take + original assets.
+Usage: python3 -I render.py <spec.json> <out.mp4>
+"""
+import json, subprocess, sys, numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont
+
+spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]
+W, H, FPS = 1080, 1920, 30
+N = spec['frames']
+
+# ---------- text rendering (same routine the font fit used) ----------
+def text_layer(text, font, size, track, stroke, cx, baseline, axes=None):
+    f = ImageFont.truetype(font, size)
+    if axes: f.set_variation_by_axes(axes)
+    tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+    ws = [tmp.textlength(ch, font=f) for ch in text]
+    tw = sum(ws) + track * (len(text) - 1)
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for p in (0, 1):
+        x = cx - tw / 2
+        for ch, w in zip(text, ws):
+            if p == 0: d.text((x, baseline), ch, font=f, fill='black', stroke_width=stroke, stroke_fill='black', anchor='ls')
+            else: d.text((x, baseline), ch, font=f, fill='white', anchor='ls')
+            x += w + track
+    return np.asarray(im)
+
+def crop_layer(rgba):
+    a = rgba[:, :, 3]; ys, xs = np.where(a > 0)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    return (x0, y0, rgba[y0:y1, x0:x1].astype(np.float32))
+
+def emoji_layer(ch, box, stroke):
+    f = ImageFont.truetype('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf', 109)
+    im = Image.new('RGBA', (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+    a = np.asarray(im); ys, xs = np.where(a[:, :, 3] > 0)
+    g = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    x, y, w, h = box
+    g = cv2.resize(g, (w, h), interpolation=cv2.INTER_AREA)
+    pad = stroke + 1
+    big = np.zeros((h + 2 * pad, w + 2 * pad, 4), np.uint8); big[pad:pad + h, pad:pad + w] = g
+    ring = cv2.dilate(big[:, :, 3], np.ones((2 * stroke + 1, 2 * stroke + 1), np.uint8))
+    out = np.zeros_like(big); out[:, :, 3] = ring
+    a2 = big[:, :, 3:4] / 255.0
+    out[:, :, :3] = (big[:, :, :3] * a2).astype(np.uint8)
+    out[:, :, 3] = np.maximum(ring, big[:, :, 3])
+    return (x - pad, y - pad, out.astype(np.float32))
+
+def blend(frame, layer):
+    x, y, L = layer
+    h, w = L.shape[:2]
+    x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + w, W), min(y + h, H)
+    if x1 <= x0 or y1 <= y0: return
+    Ls = L[y0 - y:y1 - y, x0 - x:x1 - x]
+    if Ls.shape[2] == 4:
+        a = Ls[:, :, 3:4] / 255.0
+        frame[y0:y1, x0:x1] = frame[y0:y1, x0:x1] * (1 - a) + Ls[:, :, :3] * a
+    else:
+        frame[y0:y1, x0:x1] = Ls
+
+def image_layer(path, x, y, w, h):
+    im = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    return (x, y, cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32))
+
+# ---------- build static layers ----------
+layers = []  # (first_frame, last_frame, z, layer or callable)
+T = spec['title']
+for ln in T['lines']:
+    layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], T['size'], T['track'], T['stroke'], ln['cx'], ln['baseline'] + T.get('dy', 0), T.get('axes')))))
+if T.get('emoji'):
+    e = T['emoji']; layers.append((T['in'], T['out'], 1, emoji_layer(e['char'], e['box'], e['stroke'])))
+C = spec['captions']
+for cue in C['cues']:
+    layers.append((cue['in'], cue['out'], 2, crop_layer(text_layer(cue['text'], C['font'], C['size'], C['track'], C['stroke'], C['cx'], C['baseline'] + C.get('dy', 0), C.get('axes')))))
+for ov in spec['images']:
+    L = image_layer(ov['src'], ov['x'], ov['y'], ov['w'], ov['h'])
+    if ov.get('blur'):
+        b = ov['blur']; bx, by, bw, bh = b['rect']; src = L[2][by:by + bh, bx:bx + bw]
+        k = b['k']; ker = np.zeros((1, k), np.float32); ker[0, k // 2:] = 1; ker /= ker.sum()
+        sm = cv2.filter2D(src, -1, ker, borderType=cv2.BORDER_REPLICATE)
+        c0, c1, c2 = b['coef']; o = c0 * src + c1 * sm + c2
+        o += np.random.default_rng(7).normal(0, b['grain'], o.shape[:2])[..., None]
+        L[2][by:by + bh, bx:bx + bw] = np.clip(o, 0, 255)
+    layers.append((ov['in'], ov['out'], 3, L))
+for st in spec.get('stickers', []):
+    im = cv2.imread(st['src'], cv2.IMREAD_UNCHANGED); im = cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA).astype(np.float32)
+    layers.append((st['in'], st['out'], 4, (st['x'], st['y'], im)))
+
+# ---------- video overlays (decoded as raw streams aligned to output frames) ----------
+def vid_reader(v):
+    w, h = v['w'], v['h']
+    vf = f"setpts=(PTS-STARTPTS)/{v['speed']},fps=30,scale={w}:{h}:flags=area"
+    cmd = ['ffmpeg', '-v', 'error', '-ss', f"{v['start']:.4f}", '-i', v['src'], '-an', '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    return p, w * h * 3
+vids = []
+for v in spec['videos']:
+    p, sz = vid_reader(v); vids.append(dict(v=v, p=p, sz=sz, last=None))
+
+# ---------- A-roll ----------
+segs = spec['segments']; src = spec['main']
+fv = []; fa = []; vi = []; ai = []
+for i, s in enumerate(segs):
+    fv.append(f"[0:v]trim=start={s['start']:.5f}:duration={s['dur']:.5f},setpts=PTS-STARTPTS,fps=30[v{i}]")
+    fa.append(f"[0:a]atrim=start={s.get('astart', s['start']):.5f}:duration={s['dur']:.5f},asetpts=PTS-STARTPTS[a{i}]")
+    vi.append(f"[v{i}]"); ai.append(f"[a{i}]")
+fv.append(''.join(vi) + f"concat=n={len(segs)}:v=1:a=0[v]")
+fa.append(''.join(ai) + f"concat=n={len(segs)}:v=0:a=1[a]")
+open(OUT + '.fv.txt', 'w').write(';\n'.join(fv)); open(OUT + '.fa.txt', 'w').write(';\n'.join(fa))
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-filter_complex_script', OUT + '.fa.txt', '-map', '[a]', '-ac', '2', '-ar', '44100', OUT + '.wav'], check=True)
+def aroll_frames():
+    for s in segs:
+        n = round(s['dur'] * 30)
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f"{s.get('vstart', s['start']):.5f}", '-i', src, '-an', '-vf', 'fps=30',
+                              '-frames:v', str(n), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+        for _ in range(n):
+            b = p.stdout.read(W * H * 3)
+            if len(b) < W * H * 3: break
+            yield b
+        p.kill(); p.wait()
+AR = aroll_frames()
+CM = np.array(spec['aroll_color'], np.float32) if spec.get('aroll_color') else None
+enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
+                        '-i', OUT + '.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
+                        '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                        '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
+layers.sort(key=lambda l: l[2])
+for n in range(N):
+    buf = next(AR, b'')
+    if len(buf) < W * H * 3: print('A-roll ended early at', n); break
+    fr = np.frombuffer(buf, np.uint8).reshape(H, W, 3).astype(np.float32)
+    if CM is not None: fr = fr * CM[:, 0] + CM[:, 1]
+    for a, b, z, L in layers:
+        if z < 3 and a <= n <= b: blend(fr, L)
+    for vd in vids:
+        v = vd['v']
+        if v['in'] <= n <= v['out']:
+            raw = vd['p'].stdout.read(vd['sz'])
+            if len(raw) == vd['sz']: vd['last'] = np.frombuffer(raw, np.uint8).reshape(v['h'], v['w'], 3).astype(np.float32)
+            if vd['last'] is not None:
+                cx, cy, cw, ch = v['crop']  # visible window in frame coords
+                img = vd['last']; ox, oy = v['x'], v['y']
+                sub = img[cy - oy:cy - oy + ch, cx - ox:cx - ox + cw]
+                fr[cy:cy + ch, cx:cx + cw] = sub
+    for a, b, z, L in layers:
+        if z >= 3 and a <= n <= b: blend(fr, L)
+    enc.stdin.write(np.clip(fr + 0.5, 0, 255).astype(np.uint8).tobytes())
+    if n % 150 == 0: print('frame', n, flush=True)
+enc.stdin.close(); enc.wait()
+for vd in vids: vd['p'].kill()
+print('done', OUT)
