@@ -1,0 +1,84 @@
+---
+name: video-edit
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Later levels (captions, on-screen text, overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
+---
+
+# Video edit (level 1: dead space + best take)
+
+The tools live in `pipeline/` of this repo. `pipeline/README.md` has the measured style constants, the
+best-take rules and how they were validated; read it when you need detail beyond this page.
+
+## What it does
+
+For each raw recording it:
+1. Splits the take into speech bursts by loudness and transcribes each burst on its own.
+2. Drops noise, filler-only bursts ("so, like"), mumbled false starts, and every earlier attempt of a line
+   that was said again within 25 s. The last take wins, so Vincent never has to say a cue word; he just restarts the line.
+3. Cuts the pauses with tight padding (0.05 s before, 0.12 s after) on the quietest nearby point.
+4. Renders a 1080x1920 30 fps MP4 with the original audio.
+
+Validated on the Sideshift video: it kept the same 20 lines as Vincent's human editor, with the same 45.27 s runtime.
+
+## Steps
+
+1. **Collect the sources.**
+   - Drive file links, bare Drive ids, or uploaded files all work.
+   - Drive files must be shared "anyone with the link". A private file downloads as a sign-in page, and the batch reports it.
+   - A Drive *folder* link can't be downloaded directly. List its videos with the Google Drive connector, filtering on that parent folder id and video mime types, and pass the file links.
+2. **Check the environment** (a few seconds):
+   ```
+   python3 -c "import faster_whisper, cv2, numpy" && ffmpeg -version | head -1
+   ```
+   If the import fails, the environment's setup script didn't run (wrong environment, or first session).
+   Install the missing pieces with `pip install -q faster-whisper opencv-python-headless numpy scipy pillow`.
+   Then tell Vincent the session should run in the **Claude-Edits** environment.
+   - Drive downloads need `drive.google.com` and `drive.usercontent.google.com` allowed.
+   - The speech model needs the Hugging Face hosts allowed.
+   - Claude-Edits allows all of these. If downloads are refused by the proxy, the session is on the wrong environment.
+3. **Run the batch.** Write the output under the repo's `output/` folder so Vincent can open it in the Claude app. That folder is git-ignored; never commit videos.
+   ```
+   HF_HUB_DISABLE_XET=1 python3 -I pipeline/batch.py output/<batch-name> <link> <link> ...
+   # or: --list sources.txt   (one source per line)
+   ```
+   - It prints one line per finished video. For more than ~3 videos, run it as a background command so the session isn't blocked by the shell timeout.
+   - It's resumable: rerun the same command after an interruption and finished videos are skipped.
+   - Expect about 2.5 min per 3-min raw on a 4-core session. Tell Vincent the estimate before a long batch.
+   - Keep `--jobs 1` (the default). One video already saturates the machine.
+4. **Review before delivering.** Open `output/<batch-name>/batch.json` (or `review.html`) and read the rows the review page flags ⚑:
+   - dropped filler-only bursts;
+   - dropped false starts;
+   - retakes matched below 0.80;
+   - kept lines with low transcription confidence.
+
+   Use judgement. If a flagged drop removed a real line, say so plainly. Don't silently hand-edit `cut.json` without telling him.
+5. **Deliver.**
+   - Send `output/<batch-name>/review.html` and each `<name>_cut.mp4` with SendUserFile.
+   - In the reply, give one line per video: raw length → cut length, and anything worth checking.
+   - Name what was cut by quoting the line text and its time, not the internal chunk numbers.
+   - Failed videos: give the reason from the review page (usually "not shared by link").
+6. **Drive upload.** The Drive connector only accepts files up to ~7 MB, so finished edits can't be uploaded through it. Vincent downloads them from the app. Don't offer to upload full-quality videos to Drive.
+
+## Single video, step by step (for debugging or tuning)
+
+```
+python3 -I pipeline/transcribe_chunks.py audio16k.wav chunks.json     # prints every burst + its text
+python3 pipeline/autocut.py chunks.json audio16k.wav cut.json raw.mov  # prints KEEP/drop + reason per burst
+python3 -I pipeline/render.py cut.json out.mp4 --fast
+```
+
+`audio16k.wav` comes from `ffmpeg -i raw.mov -vn -ac 1 -ar 16000 audio16k.wav`.
+
+## When a decision is wrong
+
+- **Fix the rule, not the one video.** The rules are at the top of `pipeline/autocut.py`. Change one, rerun `autocut.py` on the stored `chunks.json` of every video in the batch, and confirm nothing else flipped. Then also rerun it on the Sideshift reference transcript if available.
+- **Write it down.** Note the change in the best-take rules section of `pipeline/README.md`.
+- **Style call, not a mistake.** Some differences are taste: the human editor kept "So, like, save this video" and the rules drop it. Ask Vincent which he wants before changing anything.
+
+## Not built yet
+
+Captions, on-screen text, image/video overlays, zooms and punch-ins, SFX, text animations, clone (two-of-me) templates and a B-roll index are all still to build.
+
+- `pipeline/render.py` can already draw captions, titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
+- What's missing is generating those specs automatically.
+
+If asked for these, say they're the next levels and offer to build them, rather than faking them in a level-1 run.
