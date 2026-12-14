@@ -70,7 +70,10 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 
 ## When a decision is wrong
 
-- **Fix the rule, not the one video.** The rules are at the top of `pipeline/autocut.py`. Change one, rerun `autocut.py` on the stored `chunks.json` of every video in the batch, and confirm nothing else flipped. Then also rerun it on the Sideshift reference transcript if available.
+- **Fix the rule, not the one video.** The rules are in `pipeline/autocut.py`.
+  - Change one, then run `python3 -I pipeline/batch.py output/<batch-name> --recut`. That re-cuts every finished video without new downloads.
+  - Confirm nothing else flipped by comparing the KEEP/drop lists before and after.
+- **Verify by listening, in effect.** Transcribe the finished `_cut.mp4` files and read them: every line should appear once, with no doubled phrases or clipped words.
 - **Write it down.** Note the change in the best-take rules section of `pipeline/README.md`.
 - **Style call, not a mistake.** Some differences are taste: the human editor kept "So, like, save this video" and the rules drop it. Ask Vincent which he wants before changing anything.
 
