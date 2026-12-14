@@ -120,6 +120,10 @@ retakes can't be seen; per-burst they can.
 6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
    - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.
    - **Never-loud stretches are dropped:** a stretch that never gets within 12 dB of the voice is not words (breaths, sighs, mic handling, clicks), so it goes. The exception is a softer stretch, within 18 dB, where the transcript heard a word; that is kept, so a soft last word survives.
+   - **Noises loud enough to pass as speech are dropped:**
+     - a stretch with no transcribed word at all, such as a chair creak or something set down;
+     - a stretch that is near full voice level for under 80 ms, unless a word was clearly heard. Knocks and thuds last 20–40 ms; real words, even ones the transcriber wasn't sure of (names like "Arnold"), last 240 ms or more.
+     - a whole line with no real speech left (the transcriber turned a thud into "thank you").
    - **Line edges follow the voice:** the true start and end of a line can extend past the burst detector to where the voice fades ("dropshippi-ng"). Edges at a restart cut don't extend.
    - **Click-free cuts:** every cut gets a 4 ms audio fade.
    - **Validation:**

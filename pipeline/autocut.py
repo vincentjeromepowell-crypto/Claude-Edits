@@ -127,6 +127,8 @@ _sp = np.concatenate([db[int(w['s'] * 100):int(w['e'] * 100)] for w in W if w['p
 speech = float(np.percentile(_sp, 75))                            # typical loudness of this speaker's words
 VOICED = max(speech - 20, D['noise_floor_db'] + 8)                # under this = silence, breath, sigh, handling (and room noise)
 PEAK = speech - 12                                                # a stretch that never gets this loud isn't words...
+MIN_LOUD = 8                                                      # 80 ms
+STATS = [] if 'stats' in opt else None
 SOFT_WORD = speech - 18                                           # ...unless a word was heard there and it reaches this (soft last word)
 P_LEAD, P_TAIL = GAP * 0.4, GAP * 0.6                             # what's left of a cut pause: 0.04 s + 0.06 s
 def tighten(rs, re_, open_s, open_e):
@@ -149,7 +151,12 @@ def tighten(rs, re_, open_s, open_e):
     for g0, g1 in groups:
         pk = db[g0:g1].max()
         heard = any(w['p'] > 0.5 and w['s'] < g1 / 100 and w['e'] > g0 / 100 for w in W)
+        anyword = any(w['s'] < g1 / 100 and w['e'] > g0 / 100 for w in W)
+        loud = int((db[g0:g1] > PEAK).sum())                       # 10 ms frames near full voice level
+        if STATS is not None: STATS.append((g0 / 100, g1 / 100, loud, round(float(pk - speech), 1), heard, anyword))
         if (g1 - g0) < 6 or pk < SOFT_WORD or (pk < PEAK and not heard): continue   # clicks, breaths, sighs, mic handling
+        if not anyword: continue        # no word at all: chair creak, a bump, something set down
+        if loud < MIN_LOUD and not heard: continue   # a knock/thud is loud for a few frames only; words stay loud
         if g1 / 100 <= rs or g0 / 100 >= re_: continue             # outside the line (only edges may extend)
         out.append((g0 / 100 - P_LEAD if open_s or g0 / 100 > rs else max(g0 / 100, rs),
                     g1 / 100 + P_TAIL if open_e or g1 / 100 < re_ else min(g1 / 100, re_)))
@@ -160,8 +167,8 @@ for it in items:
     if not it['keep']: continue
     rng, notes = clean_line(it)
     pieces = [p for rs, re_ in rng for p in tighten(rs, re_, abs(rs - it['s']) < 1e-6, abs(re_ - it['e']) < 1e-6)]
-    if not pieces:                                   # never lose a whole kept line to the loudness test
-        pieces = [(rs - LEAD, re_ + TAIL) for rs, re_ in rng]; notes.append('kept as is (no loud speech found)')
+    if not pieces:                                   # nothing in the line sounds like sustained speech: a noise the
+        it.update(keep=False, why=f'no real speech (noise heard as "{it["text"]}")'); continue   # transcriber made words for
     if notes: it['why'] = '; '.join(notes)
     for rs, re_ in pieces:
         s = round(max(0, rs) * FPS) / FPS; e = round(re_ * FPS) / FPS
@@ -177,4 +184,6 @@ json.dump(spec, open(OUT, 'w'), indent=1)
 json.dump([{k: v for k, v in it.items() if k != 'words'} for it in items], open(OUT.replace('.json', '_report.json'), 'w'), indent=1)
 for it in items:
     print(f"{'KEEP' if it['keep'] else 'drop'} #{it['k']:2d} {it['s']:6.2f}-{it['e']:6.2f} {it['text'][:60]:60s} {it['why']}")
+if STATS is not None:
+    json.dump(STATS, open(opt['stats'], 'w'))
 print(f"\n{len(segs)} segments, {t:.2f}s  (voice {speech:.0f} dB, gap {GAP}s)")
