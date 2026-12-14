@@ -1,0 +1,312 @@
+[
+ {
+  "k": 0,
+  "s": 2.6,
+  "e": 5.44,
+  "text": "i'm 32 years old and i make like 200 an hour",
+  "n": 11,
+  "conf": 0.9500909090909091,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 1,
+  "s": 9.84,
+  "e": 12.120000000000001,
+  "text": "i don't even need to leave the house or the hotel to do it",
+  "n": 14,
+  "conf": 0.9666428571428571,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 2,
+  "s": 15.88,
+  "e": 17.240000000000002,
+  "text": "and no it's not tiktok shop",
+  "n": 6,
+  "conf": 0.7008333333333333,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 3,
+  "s": 20.240000000000002,
+  "e": 20.98,
+  "text": "it's not dropshipping",
+  "n": 3,
+  "conf": 0.8559999999999999,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 4,
+  "s": 24.080000000000002,
+  "e": 25.080000000000002,
+  "text": "and i'm not trying to scam you",
+  "n": 7,
+  "conf": 0.8614285714285714,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 5,
+  "s": 30.1,
+  "e": 32.3,
+  "text": "all you need to do is work one or two hours per day",
+  "n": 13,
+  "conf": 0.9353076923076924,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 6,
+  "s": 38.46,
+  "e": 40.26,
+  "text": "and you'll get payouts just like this",
+  "n": 7,
+  "conf": 0.8625714285714287,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 7,
+  "s": 46.28,
+  "e": 46.7,
+  "text": "so like",
+  "n": 2,
+  "conf": 0.8015,
+  "keep": false,
+  "why": "filler only"
+ },
+ {
+  "k": 8,
+  "s": 47.14,
+  "e": 49.26,
+  "text": "save this video so it doesn't get lost in your timeline",
+  "n": 11,
+  "conf": 0.8261818181818182,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 9,
+  "s": 59.78,
+  "e": 61.7,
+  "text": "first you're going to go to this app called sideship",
+  "n": 10,
+  "conf": 0.8282222222222222,
+  "keep": false,
+  "why": "redone at 69.0s (#12, match 0.90)"
+ },
+ {
+  "k": 10,
+  "s": 62.04,
+  "e": 62.660000000000004,
+  "text": "and make it for your account",
+  "n": 6,
+  "conf": 0.7558333333333334,
+  "keep": false,
+  "why": "part of abandoned take (redone from #12)"
+ },
+ {
+  "k": 11,
+  "s": 64.02,
+  "e": 65.68,
+  "text": "and yes it's actually free",
+  "n": 5,
+  "conf": 0.8802,
+  "keep": false,
+  "why": "part of abandoned take (redone from #12)"
+ },
+ {
+  "k": 12,
+  "s": 69.04,
+  "e": 70.52,
+  "text": "first you're going to go to this app called sideshift",
+  "n": 10,
+  "conf": 0.7663333333333333,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 13,
+  "s": 70.82000000000001,
+  "e": 71.42,
+  "text": "and make a free account",
+  "n": 5,
+  "conf": 0.7606,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 14,
+  "s": 72.48,
+  "e": 73.66,
+  "text": "and yes it's actually free",
+  "n": 5,
+  "conf": 0.8623999999999998,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 15,
+  "s": 79.82000000000001,
+  "e": 81.78,
+  "text": "and quite literally only takes two minutes to do it",
+  "n": 10,
+  "conf": 0.8583000000000001,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 16,
+  "s": 86.08,
+  "e": 86.2,
+  "text": "yeah",
+  "n": 1,
+  "conf": 0.027,
+  "keep": false,
+  "why": "too short to be a line (0.12s)"
+ },
+ {
+  "k": 17,
+  "s": 87.88,
+  "e": 90.7,
+  "text": "once you're in the app you're going to see dozens of not hundreds of brands",
+  "n": 15,
+  "conf": 0.8909285714285712,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 18,
+  "s": 96.34,
+  "e": 99.06,
+  "text": "and every single one wants to pay you to make simple videos for them",
+  "n": 14,
+  "conf": 0.942357142857143,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 19,
+  "s": 104.18,
+  "e": 107.44,
+  "text": "i'm talking simple 20 to 60 second videos nothing complicated",
+  "n": 10,
+  "conf": 0.9134,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 20,
+  "s": 112.02,
+  "e": 112.42,
+  "text": "",
+  "n": 0,
+  "conf": 0,
+  "keep": false,
+  "why": "no words (breath/noise)"
+ },
+ {
+  "k": 21,
+  "s": 113.8,
+  "e": 113.98,
+  "text": "no",
+  "n": 1,
+  "conf": 0.12,
+  "keep": false,
+  "why": "too short to be a line (0.18s)"
+ },
+ {
+  "k": 22,
+  "s": 115.14,
+  "e": 117.78,
+  "text": "and they're willing to pay hundreds to thousands of dollars at a time",
+  "n": 13,
+  "conf": 0.9156153846153846,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 23,
+  "s": 123.60000000000001,
+  "e": 125.48,
+  "text": "i've already made over 50 000 doing this",
+  "n": 8,
+  "conf": 0.9786250000000001,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 24,
+  "s": 142.84,
+  "e": 145.1,
+  "text": "i learned everything i need to know from this free training",
+  "n": 11,
+  "conf": 0.9461818181818181,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 25,
+  "s": 148.56,
+  "e": 149.36,
+  "text": "that's how i'm excited",
+  "n": 4,
+  "conf": 0.66625,
+  "keep": false,
+  "why": "false start of #26 (same opening, conf 0.67)"
+ },
+ {
+  "k": 26,
+  "s": 151.08,
+  "e": 153.54,
+  "text": "that taught me exactly what to do to start making five figure months",
+  "n": 13,
+  "conf": 0.8718461538461539,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 27,
+  "s": 156.28,
+  "e": 156.42000000000002,
+  "text": "i just want to make sure",
+  "n": 6,
+  "conf": 0.3388333333333333,
+  "keep": false,
+  "why": "too short to be a line (0.14s)"
+ },
+ {
+  "k": 28,
+  "s": 158.0,
+  "e": 159.52,
+  "text": "so if you're actually serious about making content",
+  "n": 8,
+  "conf": 0.9119999999999999,
+  "keep": false,
+  "why": "redone at 161.7s (#29, match 0.75)"
+ },
+ {
+  "k": 29,
+  "s": 161.66,
+  "e": 164.1,
+  "text": "so you're actually serious about making money with content in 2027",
+  "n": 11,
+  "conf": 0.9302727272727274,
+  "keep": true,
+  "why": ""
+ },
+ {
+  "k": 30,
+  "s": 168.20000000000002,
+  "e": 169.74,
+  "text": "come at training and i'll send it to you",
+  "n": 9,
+  "conf": 0.8157777777777777,
+  "keep": true,
+  "why": ""
+ }
+]

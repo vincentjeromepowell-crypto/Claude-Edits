@@ -58,3 +58,38 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 Setup: the Claude-Edits cloud environment's setup script installs everything below, and puts the font at `/usr/local/share/fonts/edit/TikTokSans-standard.ttf` (use that path in specs).
 
 Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-python-headless pillow numpy scipy fonttools brotli pytesseract`, and the fonts TikTok Sans (from Google Fonts, or the npm package `@fontsource-variable/tiktok-sans`) and Noto Color Emoji.
+
+## Level 1: dead space + best take (automatic)
+
+```
+python3 -I pipeline/transcribe_chunks.py main.wav chunks.json        # ~1.5 min for a 3 min take
+python3 pipeline/autocut.py chunks.json main.wav cut.json main.mov  # decisions + spec, prints a report
+python3 -I pipeline/render.py cut.json out.mp4                      # ~2 min
+```
+
+`transcribe_chunks.py` splits the take into speech bursts by loudness and transcribes each burst
+on its own. Whole-file transcription merges a botched attempt and its redo into one sentence, so
+retakes can't be seen; per-burst they can.
+
+**Best-take rules** (in `autocut.py`, in order):
+
+1. **Noise:** drop a burst with no words, under 0.3 s, or over 12 words/s (a hallucinated word on a breath or click).
+2. **Filler-only:** drop a burst that's only filler ("so, like", "yeah").
+3. **Redo (last take wins):** if a later line within 25 s says the same thing, drop the earlier one and everything between them.
+   - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
+   - A line that is the opening of a later one also counts ("…making content" → "…making money with content").
+4. **Mumbled false start:** drop a short fragment (5 words or fewer) if:
+   - the next line starts within 4 s with the same opening word;
+   - the fragment's transcription confidence is under 0.85.
+5. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
+
+**Result on the Sideshift take**
+
+The rules picked the same 20 lines your editor kept:
+- They dropped Step 1 take A plus "That's how I'm excited…", and the CTA false start.
+- Runtime is 45.27 s, the same as the reference.
+- 95.4% of the reference's kept time overlaps; the cut points differ by about 0.1 s.
+- The one judgement difference: your editor kept "So, like, save this video". The rules drop "so, like".
+
+No retake phrase needs to be said while recording: just restart the line. If you want a manual
+override, say "cut" or clap after a bad take. A loud transient then a restart is easy to add as rule 0.
