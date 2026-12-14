@@ -55,4 +55,6 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 - `transcribe.py`: word-level transcript using faster-whisper.
 - `analysis/`: the one-off measurement scripts: frame matching, overlay tracking, caption OCR, font/asset/video geometry fits and wallet blur fit.
 
+Setup: the Claude-Edits cloud environment's setup script installs everything below, and puts the font at `/usr/local/share/fonts/edit/TikTokSans-standard.ttf` (use that path in specs).
+
 Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-python-headless pillow numpy scipy fonttools brotli pytesseract`, and the fonts TikTok Sans (from Google Fonts, or the npm package `@fontsource-variable/tiktok-sans`) and Noto Color Emoji.
