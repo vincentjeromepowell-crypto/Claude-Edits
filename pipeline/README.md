@@ -82,6 +82,7 @@ python3 -I pipeline/batch.py OUTDIR --list sources.txt                  # one so
   - low-confidence kept lines.
 - **Failures:** a failed video (bad link, not shared) is reported and the rest carry on.
 - **Resuming:** finished videos are skipped, so rerunning the same command resumes a stopped batch.
+- **After a rule change:** `batch.py OUTDIR --recut` re-cuts and re-renders every finished video without downloading or transcribing again (~30 s per video).
 - **Timing:** about 2.5 min for a 3-min raw on this 4-core machine.
 
   | Step | Time |
@@ -107,11 +108,36 @@ retakes can't be seen; per-burst they can.
 2. **Filler-only:** drop a burst that's only filler ("so, like", "yeah").
 3. **Redo (last take wins):** if a later line within 25 s says the same thing, drop the earlier one and everything between them.
    - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
-   - A line that is the opening of a later one also counts ("…making content" → "…making money with content").
+   - A line that is the opening of a later one also counts, by words or by letters ("…making content" → "…making money with content", "and build your plane" → "and build you a plan…").
 4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
    - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
    - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
-5. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
+5. **Restarts inside a line:** an immediately repeated phrase inside one burst keeps only its last copy.
+   - It handles "you then, you then, you're then going…" and "he's going to be messaging you, he's going to be messaging you throughout the day".
+   - A single repeated word is only cut if it's a function word ("it's it's"), not "very very".
+   - A stray "yeah/okay/um" at the very start or end of a line is cut too.
+   - Cuts inside a line use word timings; everywhere else the burst edges are used, because word timings run wide.
+6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
+   - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.
+   - **Never-loud stretches are dropped:** a stretch that never gets within 12 dB of the voice is not words (breaths, sighs, mic handling, clicks), so it goes. The exception is a softer stretch, within 18 dB, where the transcript heard a word; that is kept, so a soft last word survives.
+   - **Noises loud enough to pass as speech are dropped:**
+     - a stretch with no transcribed word at all, such as a chair creak or something set down;
+     - a stretch that is near full voice level for under 80 ms, unless a word was clearly heard. Knocks and thuds last 20–40 ms; real words, even ones the transcriber wasn't sure of (names like "Arnold"), last 240 ms or more.
+     - a whole line with no real speech left (the transcriber turned a thud into "thank you").
+   - **Line edges follow the voice:** the true start and end of a line can extend past the burst detector to where the voice fades ("dropshippi-ng"). Edges at a restart cut don't extend.
+   - **Click-free cuts:** every cut gets a 4 ms audio fade.
+   - **Validation:**
+
+     | Measure | Result |
+     |---|---|
+     | Human editor's Sideshift cut | longest pause 0.19 s, one pause over 0.1 s |
+     | All four auto cuts | longest pause 0.12 s |
+     | Sideshift runtime | 46.1 s (human 45.3 s) |
+     | Re-transcribed outputs | every word present |
+
+   - **Batch 1 problems it fixed:** a quiet mic (room −75 dB) made breaths, sighs and mic handling count as speech, which gave 1.4 s of mic fumbling before the first word, a sigh kept after a restart cut, and pauses up to 2.1 s.
+   - **Side effect:** more jump cuts (0.6–0.8 per second vs the human's 0.44 on Sideshift), because new recordings pause mid-sentence. Punch-ins (level 4) are the usual way to hide them.
+7. **Cut points:** keep each line with 0.05 s lead and 0.12 s tail, snap to the quietest 10 ms within ±60 ms, round to whole frames.
 
 **Result on the Sideshift take**
 
@@ -123,3 +149,11 @@ The rules picked the same 20 lines your editor kept:
 
 No retake phrase needs to be said while recording: just restart the line. If you want a manual
 override, say "cut" or clap after a bad take. A loud transient then a restart is easy to add as rule 0.
+
+**Batch 1 (3 new recordings: Arnold, dream body, 5 things with Claude)**
+
+The first run found two misses:
+- restarts inside one line were kept;
+- "and build your plane" was not caught as a false start.
+
+Rule 5 and the letter-level opening match fixed both. All three outputs were re-transcribed, and every line is said once. The Sideshift cut is unchanged.

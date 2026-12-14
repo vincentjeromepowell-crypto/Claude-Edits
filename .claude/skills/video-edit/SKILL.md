@@ -14,7 +14,8 @@ For each raw recording it:
 1. Splits the take into speech bursts by loudness and transcribes each burst on its own.
 2. Drops noise, filler-only bursts ("so, like"), mumbled false starts, and every earlier attempt of a line
    that was said again within 25 s. The last take wins, so Vincent never has to say a cue word; he just restarts the line.
-3. Cuts the pauses with tight padding (0.05 s before, 0.12 s after) on the quietest nearby point.
+3. Tightens every line: any silence over 0.1 s (measured against Vincent's own voice level) is cut down to 0.1 s.
+   Breaths, sighs and mic handling are dropped, and a line starts on its first word. This matches his human editor's pacing.
 4. Renders a 1080x1920 30 fps MP4 with the original audio.
 
 Validated on the Sideshift video: it kept the same 20 lines as Vincent's human editor, with the same 45.27 s runtime.
@@ -70,7 +71,10 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 
 ## When a decision is wrong
 
-- **Fix the rule, not the one video.** The rules are at the top of `pipeline/autocut.py`. Change one, rerun `autocut.py` on the stored `chunks.json` of every video in the batch, and confirm nothing else flipped. Then also rerun it on the Sideshift reference transcript if available.
+- **Fix the rule, not the one video.** The rules are in `pipeline/autocut.py`.
+  - Change one, then run `python3 -I pipeline/batch.py output/<batch-name> --recut`. That re-cuts every finished video without new downloads.
+  - Confirm nothing else flipped by comparing the KEEP/drop lists before and after.
+- **Verify by listening, in effect.** Transcribe the finished `_cut.mp4` files and read them: every line should appear once, with no doubled phrases or clipped words.
 - **Write it down.** Note the change in the best-take rules section of `pipeline/README.md`.
 - **Style call, not a mistake.** Some differences are taste: the human editor kept "So, like, save this video" and the rules drop it. Ask Vincent which he wants before changing anything.
 

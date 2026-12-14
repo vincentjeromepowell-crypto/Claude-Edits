@@ -3,6 +3,7 @@
 Usage:
   python3 -I pipeline/batch.py OUTDIR SOURCE [SOURCE ...] [--jobs N] [--slow]
   python3 -I pipeline/batch.py OUTDIR --list sources.txt
+  python3 -I pipeline/batch.py OUTDIR --recut          # after a rule change: re-cut every finished video
 
 A SOURCE is a local video file, a Google Drive file link, or a bare Drive file id.
 Drive files must be shared "anyone with the link".
@@ -59,7 +60,20 @@ def run(cmd, log):
         subprocess.run(cmd, check=True, stdout=f, stderr=subprocess.STDOUT)
 
 
-def process(src, OUT, fast):
+def recut(res, fast):
+    """Re-run only the cut and render (after a rule change), reusing the stored download and transcript."""
+    d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f); log = P('log.txt'); t0 = time.time()
+    run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), res['raw']], log)
+    run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
+    spec = json.load(open(P('cut.json')))
+    res.update(cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
+               lines=json.load(open(P('cut_report.json'))))
+    res['secs']['cut_render'] = round(time.time() - t0, 1)
+    json.dump(res, open(P('result.json'), 'w'), indent=1)
+    return res
+
+
+def process(src, OUT, fast, redo=False):
     t0 = time.time()
     fid = None if os.path.exists(src) else drive_id(src)
     if fid is None and not os.path.exists(src):
@@ -69,13 +83,17 @@ def process(src, OUT, fast):
         if fid:
             done = [d for d in os.listdir(OUT) if os.path.exists(os.path.join(OUT, d, 'result.json'))
                     and json.load(open(os.path.join(OUT, d, 'result.json'))).get('source') == src]
-            if done: return json.load(open(os.path.join(OUT, done[0], 'result.json')))
+            if done:
+                r = json.load(open(os.path.join(OUT, done[0], 'result.json')))
+                return recut(r, fast) if redo else r
             raw = download(fid, os.path.join(OUT, '_downloads'))
         else:
             raw = os.path.abspath(src)
         name = slug(raw); d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
         res_path = os.path.join(d, 'result.json')
-        if os.path.exists(res_path): return json.load(open(res_path))
+        if os.path.exists(res_path):
+            r = json.load(open(res_path))
+            return recut(r, fast) if redo else r
         if fid:
             os.replace(raw, os.path.join(d, os.path.basename(raw))); raw = os.path.join(d, os.path.basename(raw))
         log = os.path.join(d, 'log.txt'); P = lambda f: os.path.join(d, f)
@@ -107,6 +125,7 @@ def flags(line):
     if not line['keep'] and 'match' in w:
         m = re.search(r'match ([0-9.]+)', w)
         if m and float(m.group(1)) < 0.8: return 'check'
+    if line['keep'] and ('cut restart' in w or 'cut "' in w): return 'check'
     if line['keep'] and line.get('conf', 1) < 0.6 and line['n'] > 0: return 'check'
     return ''
 
@@ -150,12 +169,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('outdir'); ap.add_argument('sources', nargs='*')
     ap.add_argument('--list'); ap.add_argument('--jobs', type=int, default=1); ap.add_argument('--slow', action='store_true')
+    ap.add_argument('--recut', action='store_true', help='re-cut and re-render finished videos (after a rule change); no new download or transcription')
     a = ap.parse_args()
     srcs = list(a.sources) + ([l.strip() for l in open(a.list) if l.strip() and not l.startswith('#')] if a.list else [])
     os.makedirs(a.outdir, exist_ok=True); OUT = os.path.abspath(a.outdir)
+    if a.recut and not srcs:     # no sources given: every finished video in OUTDIR
+        srcs = [json.load(open(os.path.join(OUT, d, 'result.json')))['source'] for d in sorted(os.listdir(OUT))
+                if os.path.exists(os.path.join(OUT, d, 'result.json'))]
     t0 = time.time(); results = [None] * len(srcs)
     with cf.ThreadPoolExecutor(a.jobs) as ex:
-        futs = {ex.submit(process, s, OUT, not a.slow): i for i, s in enumerate(srcs)}
+        futs = {ex.submit(process, s, OUT, not a.slow, a.recut): i for i, s in enumerate(srcs)}
         for f in cf.as_completed(futs):
             i = futs[f]; results[i] = r = f.result()
             print(f"[{sum(x is not None for x in results)}/{len(srcs)}] {r.get('name', r['source'])}: "

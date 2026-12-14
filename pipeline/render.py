@@ -107,7 +107,8 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         n = round(s['dur'] * 30); vs = s.get('vstart', s['start']); as_ = s.get('astart', vs)
         cmd += ['-ss', f'{vs:.5f}', '-t', f'{s["dur"] + 0.2:.5f}', '-i', src]
         fl.append(f"[{i}:v]fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
-        fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS[a{i}]")
+        fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"   # 4 ms fades: no clicks at cuts
+                  f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
         cat.append(f"[v{i}][a{i}]")
     fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[v][a]")
     open(OUT + '.f.txt', 'w').write(';\n'.join(fl))

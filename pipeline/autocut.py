@@ -2,7 +2,10 @@
 in : chunk transcript (transcribe_chunks.py), audio wav
 out: spec json for render.py (segments only) + a decision report."""
 import sys, json, re, wave, difflib, numpy as np
-CH, WAV, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+args = [x for x in sys.argv[1:] if not x.startswith('--')]
+CH, WAV, OUT = args[0], args[1], args[2]
+opt = dict(x[2:].split('=') for x in sys.argv[1:] if x.startswith('--') and '=' in x)
+GAP = float(opt.get('gap', 0.10))   # longest silence left inside the edit (s); longer pauses are cut down to this
 FPS = 30
 LEAD, TAIL = 0.05, 0.12          # padding around speech (tuned to the reference editor)
 MIN_DUR, MAX_WPS = 0.30, 12.0     # shorter / faster than this = noise or a hallucinated word
@@ -21,7 +24,7 @@ for k, (s, e) in enumerate(chunks):
     txt = norm(' '.join(w['w'] for w in ws))
     if ws: s, e = max(s, ws[0]['s']), min(e, ws[-1]['e']) if ws[-1]['e'] > ws[0]['s'] else e
     items.append(dict(k=k, s=chunks[k][0], e=chunks[k][1], text=txt, n=len(txt.split()),
-                      conf=float(np.mean([w['p'] for w in ws])) if ws else 0, keep=True, why=''))
+                      conf=float(np.mean([w['p'] for w in ws])) if ws else 0, keep=True, why='', words=ws))
 
 STOP = {'a','an','the','and','so','but','or','to','of','in','on','for','it','it\'s','is','i','i\'m','you','you\'re','your',
         'this','that','not','no','yes','do','to','go','going','me','my','we','they','they\'re','just','are','be','with'}
@@ -33,7 +36,8 @@ def sim(a, b):
     ca, cb = content(a), content(b)
     if not ca: return 0
     full = difflib.SequenceMatcher(None, A, B).ratio()
-    pre = difflib.SequenceMatcher(None, A, B[:len(A)]).ratio() if len(A) < len(B) else 0
+    pre = max(difflib.SequenceMatcher(None, A, B[:len(A)]).ratio(),
+              difflib.SequenceMatcher(None, a, b[:len(a)]).ratio()) if len(A) < len(B) else 0
     shared = sum(1 for x in ca if x in cb or any(difflib.SequenceMatcher(None, x, y).ratio() > .8 for y in cb)) / len(ca)
     return max(full, pre) if shared >= 0.6 else 0
 
@@ -85,18 +89,101 @@ def widen(s, e):
         else: break
     return i / 100, j / 100
 # for it in items: it["s"], it["e"] = widen(it["s"], it["e"])   # tried: adds slack, matched the editor worse
-segs = []
+EDGE_FILLERS = {'yeah', 'okay', 'ok', 'um', 'uh', 'erm', 'hmm'}
+def wsim(x, y): return x == y or difflib.SequenceMatcher(None, x, y).ratio() >= 0.65   # you ~ you're
+def clean_line(it):
+    """Inside one kept line: drop restarted phrases ("you then you then you're then going" -> "you're then going",
+    "he's going to be messaging you he's going to be messaging you throughout" -> one copy) and a stray
+    "yeah/okay/um" at either end. Returns the spoken ranges to keep and notes for the report."""
+    ws = it['words']; toks = [norm(w['w']) for w in ws]; notes = []
+    lo, hi = 0, len(ws)                                  # trim edge fillers (only when real words remain)
+    while hi - lo > 2 and toks[lo] in EDGE_FILLERS: notes.append(f'cut "{toks[lo]}" at start'); lo += 1
+    while hi - lo > 2 and toks[hi - 1] in EDGE_FILLERS: notes.append(f'cut "{toks[hi - 1]}" at end'); hi -= 1
+    keep = list(range(lo, hi)); changed = True
+    while changed:                                       # earliest, longest immediate repeat first; repeat until clean
+        changed = False
+        for i in range(len(keep)):
+            for L in range(min(8, (len(keep) - i) // 2), 0, -1):
+                A = [toks[keep[i + q]] for q in range(L)]; B = [toks[keep[i + L + q]] for q in range(L)]
+                if L == 1 and A[0] not in STOP: continue      # "very very", "no no" can be on purpose; "it's it's" can't
+                if all(wsim(x, y) for x, y in zip(A, B)) and sum(x == y for x, y in zip(A, B)) * 2 >= L:
+                    notes.append(f'cut restart "{" ".join(A)}"'); del keep[i:i + L]; changed = True; break
+            if changed: break
+    if not ws: return [(it['s'], it['e'])], notes
+    rng = []; start = keep[0]
+    for a_, b_ in zip(keep, keep[1:] + [None]):
+        if b_ is None or b_ != a_ + 1:
+            # burst edges where nothing was cut; word times (clamped inside the burst) only at real cut points
+            rs = it['s'] if start == 0 else min(max(ws[start]['s'], it['s']), it['e'])
+            re_ = it['e'] if a_ == len(ws) - 1 else max(min(ws[a_]['e'], it['e']), it['s'])
+            rng.append((rs, re_))
+            if b_ is not None: start = b_
+    return rng, notes
+
+# ---- voice-level tightening -------------------------------------------------------------------------
+# Loudness is judged against the speaker's own voice, not the room: a quiet mic makes breaths, sighs and
+# mic handling look like speech when measured against the background (that was the batch-1 problem).
+_sp = np.concatenate([db[int(w['s'] * 100):int(w['e'] * 100)] for w in W if w['p'] > 0.5 and w['e'] > w['s']] or [db])
+speech = float(np.percentile(_sp, 75))                            # typical loudness of this speaker's words
+VOICED = max(speech - 20, D['noise_floor_db'] + 8)                # under this = silence, breath, sigh, handling (and room noise)
+PEAK = speech - 12                                                # a stretch that never gets this loud isn't words...
+MIN_LOUD = 8                                                      # 80 ms
+STATS = [] if 'stats' in opt else None
+SOFT_WORD = speech - 18                                           # ...unless a word was heard there and it reaches this (soft last word)
+P_LEAD, P_TAIL = GAP * 0.4, GAP * 0.6                             # what's left of a cut pause: 0.04 s + 0.06 s
+def tighten(rs, re_, open_s, open_e):
+    """Split one kept range into its voiced stretches; pauses longer than GAP shrink to GAP.
+    open_s/open_e: this edge is a burst edge (not a restart cut), so it may follow the voice past the burst
+    detector: soft onsets and word tails ("dropshippi-ng") fade out below it."""
+    i0 = max(0, int((rs - (0.15 if open_s else 0)) * 100)); i1 = min(int((re_ + (0.30 if open_e else 0)) * 100) + 1, len(db))
+    v = db[i0:i1] > VOICED; runs = []; i = 0
+    while i < len(v):
+        if v[i]:
+            j = i
+            while j < len(v) and v[j]: j += 1
+            runs.append([i0 + i, i0 + j]); i = j
+        else: i += 1
+    groups = []
+    for r in runs:                                   # pauses up to GAP stay (natural rhythm), longer ones are cut
+        if groups and (r[0] - groups[-1][1]) / 100 <= GAP: groups[-1][1] = r[1]
+        else: groups.append(list(r))
+    out = []
+    for g0, g1 in groups:
+        pk = db[g0:g1].max()
+        heard = any(w['p'] > 0.5 and w['s'] < g1 / 100 and w['e'] > g0 / 100 for w in W)
+        anyword = any(w['s'] < g1 / 100 and w['e'] > g0 / 100 for w in W)
+        loud = int((db[g0:g1] > PEAK).sum())                       # 10 ms frames near full voice level
+        if STATS is not None: STATS.append((g0 / 100, g1 / 100, loud, round(float(pk - speech), 1), heard, anyword))
+        if (g1 - g0) < 6 or pk < SOFT_WORD or (pk < PEAK and not heard): continue   # clicks, breaths, sighs, mic handling
+        if not anyword: continue        # no word at all: chair creak, a bump, something set down
+        if loud < MIN_LOUD and not heard: continue   # a knock/thud is loud for a few frames only; words stay loud
+        if g1 / 100 <= rs or g0 / 100 >= re_: continue             # outside the line (only edges may extend)
+        out.append((g0 / 100 - P_LEAD if open_s or g0 / 100 > rs else max(g0 / 100, rs),
+                    g1 / 100 + P_TAIL if open_e or g1 / 100 < re_ else min(g1 / 100, re_)))
+    return out
+
+segs = []; dropped_bits = 0.0
 for it in items:
     if not it['keep']: continue
-    s = quiet(max(0, it['s'] - LEAD)); e = quiet(it['e'] + TAIL)
-    s = round(s * FPS) / FPS; e = round(e * FPS) / FPS
-    segs.append(dict(start=s, vstart=s, astart=s, dur=round(e - s, 4), text=it['text'], k=it['k']))
+    rng, notes = clean_line(it)
+    pieces = [p for rs, re_ in rng for p in tighten(rs, re_, abs(rs - it['s']) < 1e-6, abs(re_ - it['e']) < 1e-6)]
+    if not pieces:                                   # nothing in the line sounds like sustained speech: a noise the
+        it.update(keep=False, why=f'no real speech (noise heard as "{it["text"]}")'); continue   # transcriber made words for
+    if notes: it['why'] = '; '.join(notes)
+    for rs, re_ in pieces:
+        s = round(max(0, rs) * FPS) / FPS; e = round(re_ * FPS) / FPS
+        if e - s < 2 / FPS: continue
+        if segs and s < segs[-1]['start'] + segs[-1]['dur']:        # padding overlapped the previous piece: join them
+            segs[-1]['dur'] = round(e - segs[-1]['start'], 4); continue
+        segs.append(dict(start=s, vstart=s, astart=s, dur=round(e - s, 4), text=it['text'], k=it['k']))
 t = 0
 for s in segs: s['out_t'] = round(t, 3); t += s['dur']
-spec = dict(main=sys.argv[4] if len(sys.argv) > 4 else 'main/main.mov', frames=sum(round(s['dur'] * FPS) for s in segs),
+spec = dict(main=args[3] if len(args) > 3 else 'main/main.mov', frames=sum(round(s['dur'] * FPS) for s in segs),
             segments=segs, title=dict(lines=[]), captions=dict(cues=[]), images=[], stickers=[], videos=[])
 json.dump(spec, open(OUT, 'w'), indent=1)
-json.dump(items, open(OUT.replace('.json', '_report.json'), 'w'), indent=1)
+json.dump([{k: v for k, v in it.items() if k != 'words'} for it in items], open(OUT.replace('.json', '_report.json'), 'w'), indent=1)
 for it in items:
     print(f"{'KEEP' if it['keep'] else 'drop'} #{it['k']:2d} {it['s']:6.2f}-{it['e']:6.2f} {it['text'][:60]:60s} {it['why']}")
-print(f"\n{len(segs)} segments, {t:.2f}s")
+if STATS is not None:
+    json.dump(STATS, open(opt['stats'], 'w'))
+print(f"\n{len(segs)} segments, {t:.2f}s  (voice {speech:.0f} dB, gap {GAP}s)")
