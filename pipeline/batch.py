@@ -1,0 +1,168 @@
+"""Level-1 batch: dead space + best take for many raw videos, plus one review page.
+
+Usage:
+  python3 -I pipeline/batch.py OUTDIR SOURCE [SOURCE ...] [--jobs N] [--slow]
+  python3 -I pipeline/batch.py OUTDIR --list sources.txt
+
+A SOURCE is a local video file, a Google Drive file link, or a bare Drive file id.
+Drive files must be shared "anyone with the link".
+
+Per video, OUTDIR/<name>/ gets: raw video (Drive only), audio.wav, chunks.json, cut.json,
+cut_report.json, and the edit <name>_cut.mp4.  OUTDIR/review.html lists every decision.
+Videos already finished are skipped, so a rerun resumes a stopped batch.
+
+--jobs N runs N videos at once. One video already keeps ~3 of 4 cores busy, so on one machine
+--jobs 2 only helps by overlapping one video's transcription with another's render.
+"""
+import sys, os, re, json, html, time, subprocess, argparse, concurrent.futures as cf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY = [sys.executable, '-I']
+
+
+def drive_id(s):
+    m = re.search(r'/d/([A-Za-z0-9_-]{20,})', s) or re.search(r'[?&]id=([A-Za-z0-9_-]{20,})', s)
+    if m: return m.group(1)
+    return s if re.fullmatch(r'[A-Za-z0-9_-]{25,}', s) else None
+
+
+def download(fid, outdir):
+    """Download a link-shared Drive file; returns its local path (named as in Drive)."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp, hdr = os.path.join(outdir, '.download'), os.path.join(outdir, '.headers')
+    url = f'https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t'
+    for attempt in range(4):
+        r = subprocess.run(['curl', '-sSL', '-o', tmp, '-D', hdr, '-w', '%{http_code}', url], capture_output=True, text=True)
+        code = r.stdout.strip()[-3:]
+        if r.returncode == 0 and code == '200': break
+        if code in ('403', '404'): raise RuntimeError(f'Drive says {code}: wrong link, or the file is not shared by link')
+        time.sleep(2 ** attempt)
+    else:
+        raise RuntimeError('download failed')
+    h = open(hdr, errors='ignore').read()
+    if 'text/html' in h.lower():
+        raise RuntimeError('Drive returned a sign-in page: share the file as "anyone with the link"')
+    m = re.findall(r'filename\*?=(?:UTF-8\'\')?"?([^";\r\n]+)', h)
+    name = os.path.basename(m[-1]) if m else f'{fid}.mov'
+    dst = os.path.join(outdir, name)
+    os.replace(tmp, dst); os.remove(hdr)
+    return dst
+
+
+def slug(path):
+    return re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(path))[0]).strip('_') or 'video'
+
+
+def run(cmd, log):
+    with open(log, 'a') as f:
+        f.write('$ ' + ' '.join(cmd) + '\n'); f.flush()
+        subprocess.run(cmd, check=True, stdout=f, stderr=subprocess.STDOUT)
+
+
+def process(src, OUT, fast):
+    t0 = time.time()
+    fid = None if os.path.exists(src) else drive_id(src)
+    if fid is None and not os.path.exists(src):
+        return dict(source=src, error='not a file or a Drive link')
+    tag = fid or slug(src)
+    try:
+        if fid:
+            done = [d for d in os.listdir(OUT) if os.path.exists(os.path.join(OUT, d, 'result.json'))
+                    and json.load(open(os.path.join(OUT, d, 'result.json'))).get('source') == src]
+            if done: return json.load(open(os.path.join(OUT, done[0], 'result.json')))
+            raw = download(fid, os.path.join(OUT, '_downloads'))
+        else:
+            raw = os.path.abspath(src)
+        name = slug(raw); d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
+        res_path = os.path.join(d, 'result.json')
+        if os.path.exists(res_path): return json.load(open(res_path))
+        if fid:
+            os.replace(raw, os.path.join(d, os.path.basename(raw))); raw = os.path.join(d, os.path.basename(raw))
+        log = os.path.join(d, 'log.txt'); P = lambda f: os.path.join(d, f)
+        run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-vn', '-ac', '1', '-ar', '16000', P('audio.wav')], log)
+        t1 = time.time()
+        run(PY + [os.path.join(HERE, 'transcribe_chunks.py'), P('audio.wav'), P('chunks.json')], log)
+        t2 = time.time()
+        run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), raw], log)
+        out = P(f'{name}_cut.mp4')
+        run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), out] + (['--fast'] if fast else []), log)
+        t3 = time.time()
+        raw_dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', raw],
+                                       capture_output=True, text=True).stdout)
+        spec = json.load(open(P('cut.json')))
+        res = dict(source=src, name=name, raw=raw, out=out, raw_dur=raw_dur,
+                   cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
+                   lines=json.load(open(P('cut_report.json'))),
+                   secs=dict(prep=round(t1 - t0, 1), transcribe=round(t2 - t1, 1), cut_render=round(t3 - t2, 1)))
+        json.dump(res, open(res_path, 'w'), indent=1)
+        return res
+    except Exception as e:
+        return dict(source=src, name=tag, error=str(e))
+
+
+def flags(line):
+    """Decisions worth a human glance."""
+    w = line['why']
+    if not line['keep'] and ('false start' in w or 'filler only' in w): return 'check'
+    if not line['keep'] and 'match' in w:
+        m = re.search(r'match ([0-9.]+)', w)
+        if m and float(m.group(1)) < 0.8: return 'check'
+    if line['keep'] and line.get('conf', 1) < 0.6 and line['n'] > 0: return 'check'
+    return ''
+
+
+def review(results, OUT):
+    E = html.escape
+    rows = []
+    for r in results:
+        if 'error' in r:
+            rows.append(f"<section><h2>{E(r.get('name') or r['source'])}</h2><p class=err>Failed: {E(r['error'])}</p></section>"); continue
+        rel = os.path.relpath(r['out'], OUT)
+        n_check = sum(1 for l in r['lines'] if flags(l))
+        tr = []
+        for l in r['lines']:
+            f = flags(l)
+            cls = ('keep' if l['keep'] else 'drop') + (' flag' if f else '')
+            tr.append(f"<tr class='{cls}'><td>{l['s']:.1f}s</td><td>{'kept' if l['keep'] else 'cut'}</td>"
+                      f"<td>{E(l['text']) or '<i>(no words)</i>'}</td><td>{E(l['why'])}{' ⚑ check' if f else ''}</td></tr>")
+        rows.append(f"""<section><h2>{E(r['name'])}</h2>
+<p class=meta>{r['raw_dur']:.1f}s raw → <b>{r['cut_dur']:.1f}s</b> · {r['segments']} cuts ·
+{sum(1 for l in r['lines'] if not l['keep'])} pieces removed · {n_check} to check ·
+made in {sum(r['secs'].values()):.0f}s · <a href="{E(rel)}">open video</a></p>
+<video src="{E(rel)}" controls preload=none width=270></video>
+<details{' open' if n_check else ''}><summary>Every decision</summary><table>{''.join(tr)}</table></details></section>""")
+    ok = [r for r in results if 'error' not in r]
+    page = f"""<!DOCTYPE html><html><head><meta charset=utf-8><title>Batch review</title><style>
+body{{font:15px/1.45 system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1a1a1a}}
+section{{border-top:1px solid #ddd;padding:12px 0}} h2{{margin:.2em 0;font-size:18px}} .meta{{color:#555}}
+video{{float:right;margin:0 0 8px 16px;border-radius:8px}} table{{border-collapse:collapse;font-size:13px;width:calc(100% - 300px)}}
+td{{padding:3px 6px;border-bottom:1px solid #eee;vertical-align:top}} tr.drop td{{color:#888}} tr.drop td:nth-child(3){{text-decoration:line-through}}
+tr.flag td{{background:#fff4d6;color:#5a4300}} .err{{color:#b00020}} section::after{{content:'';display:block;clear:both}}
+</style></head><body><h1>Batch review</h1>
+<p>{len(ok)} of {len(results)} videos edited · {sum(r['raw_dur'] for r in ok)/60:.1f} min raw → {sum(r['cut_dur'] for r in ok)/60:.1f} min cut.
+Rows marked ⚑ are judgement calls (dropped false starts and fillers, loose retake matches, low-confidence kept lines).</p>
+{''.join(rows)}</body></html>"""
+    open(os.path.join(OUT, 'review.html'), 'w').write(page)
+    json.dump(results, open(os.path.join(OUT, 'batch.json'), 'w'), indent=1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('outdir'); ap.add_argument('sources', nargs='*')
+    ap.add_argument('--list'); ap.add_argument('--jobs', type=int, default=1); ap.add_argument('--slow', action='store_true')
+    a = ap.parse_args()
+    srcs = list(a.sources) + ([l.strip() for l in open(a.list) if l.strip() and not l.startswith('#')] if a.list else [])
+    os.makedirs(a.outdir, exist_ok=True); OUT = os.path.abspath(a.outdir)
+    t0 = time.time(); results = [None] * len(srcs)
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
+        futs = {ex.submit(process, s, OUT, not a.slow): i for i, s in enumerate(srcs)}
+        for f in cf.as_completed(futs):
+            i = futs[f]; results[i] = r = f.result()
+            print(f"[{sum(x is not None for x in results)}/{len(srcs)}] {r.get('name', r['source'])}: "
+                  + (f"ERROR {r['error']}" if 'error' in r else f"{r['raw_dur']:.0f}s → {r['cut_dur']:.1f}s in {sum(r['secs'].values()):.0f}s"), flush=True)
+            review([x for x in results if x], OUT)
+    print(f'done in {time.time() - t0:.0f}s → {os.path.join(OUT, "review.html")}')
+
+
+if __name__ == '__main__':
+    main()
