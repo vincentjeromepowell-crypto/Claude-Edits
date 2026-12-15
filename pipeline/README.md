@@ -109,9 +109,11 @@ retakes can't be seen; per-burst they can.
 3. **Redo (last take wins):** if a later line within 25 s says the same thing, drop the earlier one and everything between them.
    - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
    - A line that is the opening of a later one also counts, by words or by letters ("…making content" → "…making money with content", "and build your plane" → "and build you a plan…").
+     The opening-match only applies when both lines start with the same word, so a short step isn't swallowed by a later line that merely shares letters ("open Claude" ≠ "now Claude and OpenArt are connected").
 4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
    - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
    - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
+   - or the fragment is 1–2 words, transcribed with confidence under 0.5, and the next line starts within 1 s ("bye gay" → "I hate gatekeeping").
 5. **Restarts inside a line:** an immediately repeated phrase inside one burst keeps only its last copy.
    - It handles "you then, you then, you're then going…" and "he's going to be messaging you, he's going to be messaging you throughout the day".
    - A single repeated word is only cut if it's a function word ("it's it's"), not "very very".
@@ -157,3 +159,11 @@ The first run found two misses:
 - "and build your plane" was not caught as a false start.
 
 Rule 5 and the letter-level opening match fixed both. All three outputs were re-transcribed, and every line is said once. The Sideshift cut is unchanged.
+
+**Batch 2 (Millionaire cheat code, IMG_5657, 10_v1)**
+
+The first run found two misses:
+- "Open Claude / click customize / paste the link" were dropped as an abandoned take of "Now Claude and OpenArt are connected". The letter-level opening match scored 0.73. The fix: the opening match now needs the same first word.
+- A mumbled "I ha—" (transcribed "bye gay") was kept before "I hate gatekeeping". The fix: the new low-confidence clause in rule 4.
+
+Each fix flipped only its target lines. Every output was re-transcribed, and every line is said once.
