@@ -195,4 +195,4 @@ python3 -I pipeline/assemble.py output/<product>/clips script.json output/<produ
 
 **Review page flags:** a part not found, coverage under 85% (you said it differently, or skipped part of it), ad-libs, clone hooks.
 
-**MERACH test (17 unnamed-in-practice clips, 13 hooks + clone, 2 CTAs → 26 videos):** every part was found by content. Re-transcribed outputs say each line once, in script order, with the sprint kept.
+**MERACH test (17 clips: body, 13 hooks incl. a two-take clone, 2 CTAs → 26 videos):** every part was found by content; file names were not used. Re-transcribed outputs say each line once, in script order, with the sprint kept.
