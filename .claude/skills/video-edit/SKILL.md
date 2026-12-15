@@ -1,9 +1,9 @@
 ---
 name: video-edit
-description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Later levels (captions, on-screen text, overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Later levels (on-screen text, overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
 ---
 
-# Video edit (level 1: dead space + best take; script-matched hook × body × CTA assembly)
+# Video edit (level 1: dead space + best take; level 2: captions; script-matched hook × body × CTA assembly)
 
 The tools live in `pipeline/` of this repo. `pipeline/README.md` has the measured style constants, the
 best-take rules and how they were validated; read it when you need detail beyond this page.
@@ -19,6 +19,14 @@ For each raw recording it:
 4. Renders a 1080x1920 30 fps MP4 with the original audio.
 
 Validated on the Sideshift video: it kept the same 20 lines as Vincent's human editor, with the same 45.27 s runtime.
+
+**Captions (level 2, optional):** add `--captions` to `batch.py`, or run `python3 -I pipeline/captions.py output/<batch>/<video>` on a finished cut.
+- It writes `<name>_captions.mp4` and a `.srt` next to the clean cut.
+- The words come from re-transcribing the cut. The style is his editor's: 3 words max, numbers spelled out.
+- The line sits just under his face (y = 981), with room above the head for on-screen text and below for graphics. If his chin is lower, it moves down and notes it.
+- Captions are a taste call per campaign. In the overnight runner they follow `captions` / `captions_by_folder` in `pipeline/overnight.json` (`both`, `captions-only`, `off`); see `pipeline/OVERNIGHT.md`.
+- When delivering, tell him to skim the captioned copy: the speech model can mishear a word.
+- Details: `pipeline/README.md`, "Level 2".
 
 ## Steps
 
@@ -63,7 +71,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 
 ## Overnight runner (Drive folder → cuts → back to Drive)
 
-A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, and uploads the cuts, and adds a row per video to the **AI Edits** sheet.
+A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, captions them per campaign, uploads the results, and adds a row per video to the **AI Edits** sheet.
 Everything about it is in `pipeline/OVERNIGHT.md`:
 - the one-time token setup;
 - the exact nightly steps, which a scheduled session must follow;
@@ -107,9 +115,9 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 
 ## Not built yet
 
-Captions, image/video overlays, zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Hook on-screen text and clone split-screens exist only inside the hook × body × CTA assembly.
+Image/video overlays, on-screen text outside the hook assembly, zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Hook on-screen text and clone split-screens exist only inside the hook × body × CTA assembly.
 
-- `pipeline/render.py` can already draw captions, titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
+- `pipeline/render.py` can already draw titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
 - What's missing is generating those specs automatically.
 
 If asked for these, say they're the next levels and offer to build them, rather than faking them in a level-1 run.

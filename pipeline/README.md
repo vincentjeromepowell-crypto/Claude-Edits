@@ -168,10 +168,33 @@ The first run found two misses:
 
 Each fix flipped only its target lines. Every output was re-transcribed, and every line is said once.
 
+## Level 2: captions (automatic, optional per campaign)
+
+`captions.py` adds the Sideshift caption track to a finished cut. With `--captions`, `batch.py` runs it after the cut, and the overnight runner runs it according to `overnight.json`.
+
+```
+python3 -I pipeline/captions.py output/<batch>/<video>             # re-transcribe the cut, place, render <name>_captions.mp4
+python3 -I pipeline/captions.py output/<batch>/<video> --baseline=1010   # force the caption line's height
+python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + caption every video
+```
+
+- **Words:** the finished cut is re-transcribed with faster-whisper `large-v3-turbo` (about 15 s for a 45 s cut; the model is a 1.6 GB download on first use), so the captions say what is in the cut and not what was cut out. Numbers are spelled out the way Vincent says them ("thirty two", "twenty twenty seven", "fifty thousand dollars").
+- **Cues:** at most 3 words, a new cue after `, . ! ? ; :`, each cue up until the next one starts, nothing wider than 1000 px.
+- **Layout:** the Sideshift layout. The caption line sits just under the face (baseline y = 981), which leaves:
+  - y ≈ 275–345 above the head for on-screen text, clear of the TikTok/IG top bar;
+  - y ≈ 1020 down for overlays and graphics, clear of the captions.
+- **Face check:** a face detector (YuNet, `assets/face_detection_yunet_2023mar.onnx`, MIT) reads 7 frames. If the chin comes within 70 px of the caption line (framed closer, or sitting lower), the line moves down, at most to y = 1150, and the cut gets a note. With no face found (screen recordings, voiceovers), the captions stay at 981 and the note says so.
+- **Timing:** each caption is drawn once as a PNG. A numbered image sequence (one link per video frame) is overlaid in the same single encode as the cut, so caption n is on screen for exactly its frames. On the Sideshift cut, all 78 caption changes land on the exact frame.
+- **Outputs:** `<name>_captions.mp4`, `<name>.srt` (to restyle in CapCut if a brand wants a different look), `captions.json` (cues, baseline, note).
+- **Known limit:** the speech model occasionally mishears a word (on the Sideshift cut: "five-figure money" for "five-figure months"). Skim the captioned copy before it goes out.
+- **Raw already deleted:** the captions are drawn onto the finished cut instead (one more encode, crf 16), with the same timing.
+
+**Tested** on the Sideshift cut: 78 cues against the editor's 83, the same font, size and position, and frame-exact changes. Also on three UGC Deals raws: two moved down for a lower face (y = 1010 and 1144), and a black-screen voiceover was flagged "no face found".
+
 ## Overnight runner
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
-Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `overnight.py`, `drive_listing.py`, `gdrive.py` and `overnight.json`.
+Captions follow each campaign's setting in `overnight.json` (see `OVERNIGHT.md`). Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `overnight.py`, `drive_listing.py`, `gdrive.py` and `overnight.json`.
 
 ## Script-matched assembly: hooks × body × CTAs (`assemble.py`)
 

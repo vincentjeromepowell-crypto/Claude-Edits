@@ -1,4 +1,4 @@
-# Overnight runner: Drive → level-1 cuts → back to Drive
+# Overnight runner: Drive → level-1 cuts (+ captions) → back to Drive
 
 Every night a scheduled Claude session finds the raw takes Vincent uploaded to any campaign's `1-Drafts`
 folder in **UGC Deals**, cuts them (dead space + best take, the level-1 edit), and uploads each cut to
@@ -7,13 +7,27 @@ folder in **UGC Deals**, cuts them (dead space + best take, the level-1 edit), a
 ```
 UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
   → UGC Deals - AI Cuts/Trybe/Ritual/IMG_6934 - stop wasting money on vitamins_cut.mp4
+  → UGC Deals - AI Cuts/Trybe/Ritual/IMG_6934 - stop wasting money on vitamins_captions.mp4
 ```
+
+- **Captions** are optional, per campaign. Set them in `overnight.json`:
+  ```
+  "captions": "both",
+  "captions_by_folder": {"Trybe": "both", "Tiktok Shop": "off", "Tech UGC/Vugola": "captions-only"}
+  ```
+  - `both` (the default): the clean cut and a `_captions.mp4` copy.
+  - `captions-only`: just the captioned copy.
+  - `off`: just the clean cut.
+
+  A key is a folder path under UGC Deals. The longest matching key wins, so a brand can differ from its platform. Layout and timing are in `README.md` (Level 2).
 
 - **Names:** each cut is named after its raw plus the first words said, so you can tell takes apart without opening them. The Drive description holds the whole kept transcript, so Drive search finds a cut by anything said in it.
 - **Log:** **AI Edits**, a Google Sheet in the output folder, gets one row per video each night. Campaign is a column, so new campaigns never add columns:
 
-  | Date | Campaign | Raw | AI cut | Raw length | Cut length | Status | Note |
-  |---|---|---|---|---|---|---|---|
+  | Date | Campaign | Raw | AI cut | Raw length | Cut length | Status | Note | With captions |
+  |---|---|---|---|---|---|---|---|---|
+
+  The With captions column links the captioned copy. It says "Only" when the campaign is captions-only (then AI cut is the captioned file). A caption issue (the face sits low and the captions moved, or no face was found) goes first in Note.
 
   - **Done:** cut and uploaded.
   - **Check:** cut, with a judgement call worth a look, quoted in Note (a dropped false start or filler, a loose retake match).
@@ -22,7 +36,7 @@ UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
 - **Notification:** each night's run is its own Claude session. Its last message is a short summary, and with notifications on it pushes to your phone.
 - **Each raw is cut once:** every upload is tagged with its raw's Drive id, and the runner checks those tags before cutting. Delete a cut in Drive to have it made again the next night.
 - **Which raws:** videos in a `1-Drafts` / `1_Drafts` folder (or a subfolder of one), uploaded on or after `start_date` in `overnight.json`, not under `_Archive`, and without "reference" in the name. Older raws are left alone; to cut a backlog, run it by hand with an earlier `--since`.
-- **Time:** about 2.5 min per 3-min raw. A night is capped at `max_hours` (5); anything left goes first the next night.
+- **Time:** about 2.5 min per 3-min raw, plus about 1–2 min for captions. The first captioned video of a night also downloads the 1.6 GB caption speech model (a minute or two). A night is capped at `max_hours` (5); anything left goes first the next night.
 
 ## Why it needs its own Drive token
 
@@ -80,7 +94,7 @@ The scheduled task's prompt points here. Steps for that session:
    Raws already cut are skipped, so if it stops part-way, run the same command again.
 6. **Reply.** This is the push notification, so keep it short:
    - the AI Edits sheet's link;
-   - one line per new cut: campaign, raw name, raw → cut length, and any judgement call worth a look, quoted;
+   - one line per new cut: campaign, raw name, raw → cut length, whether it has captions, and any judgement call worth a look, quoted;
    - failures with their reason;
    - anything deferred to tomorrow.
 
@@ -96,7 +110,7 @@ python3 -I pipeline/overnight.py manifest.json output/test --no-upload          
 
 - `overnight.json`: the settings (root folder, output folder name, start date, which folders and names count, time cap).
 - `drive_listing.py`: turns connector search results into the manifest.
-- `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), uploads it, adds its row to the AI Edits sheet.
+- `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), captions it (`captions.py`) per the campaign's setting, uploads it, and adds its row to the AI Edits sheet.
 - `gdrive.py`: the Drive and Sheets API client. It needs only the standard library, uploads resumably (a dropped connection carries on from the last chunk Drive confirmed), and reads its token from the three environment variables.
 
 **Tested** on three raws from UGC Deals (Chisel, Simply Wise, Vugola), with a local stand-in for the Drive API:
@@ -104,6 +118,7 @@ python3 -I pipeline/overnight.py manifest.json output/test --no-upload          
 - the AI Edits sheet was made once, with Done, Check and Failed rows, and a repeat failure wasn't logged twice;
 - a dropped chunk mid-upload resumed byte-exact;
 - a rerun skipped all three;
-- a bad token stopped the run before any download.
+- a bad token stopped the run before any download;
+- with captions: `both` campaigns got both files, a `captions-only` campaign got only the captioned one, and the sheet gained its With captions column without being remade.
 
 The real Drive API is first exercised by the token check in setup step 6.

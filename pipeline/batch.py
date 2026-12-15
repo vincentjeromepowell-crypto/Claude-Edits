@@ -4,6 +4,7 @@ Usage:
   python3 -I pipeline/batch.py OUTDIR SOURCE [SOURCE ...] [--jobs N] [--slow]
   python3 -I pipeline/batch.py OUTDIR --list sources.txt
   python3 -I pipeline/batch.py OUTDIR --recut          # after a rule change: re-cut every finished video
+  add --captions to also make <name>_captions.mp4 (pipeline/captions.py)
 
 A SOURCE is a local video file, a Google Drive file link, or a bare Drive file id.
 Drive files must be shared "anyone with the link".
@@ -60,6 +61,16 @@ def run(cmd, log):
         subprocess.run(cmd, check=True, stdout=f, stderr=subprocess.STDOUT)
 
 
+def add_captions(res, fast):
+    """Captioned copy of the cut (captions.py): <name>_captions.mp4 next to <name>_cut.mp4."""
+    d = os.path.dirname(res['out'])
+    run(PY + [os.path.join(HERE, 'captions.py'), d] + (['--fast'] if fast else []), os.path.join(d, 'log.txt'))
+    c = json.load(open(os.path.join(d, 'captions.json')))
+    res.update(out_captions=os.path.join(d, f"{res['name']}_captions.mp4"), caption_note=c['note'], caption_y=c['baseline'])
+    json.dump(res, open(os.path.join(d, 'result.json'), 'w'), indent=1)
+    return res
+
+
 def recut(res, fast):
     """Re-run only the cut and render (after a rule change), reusing the stored download and transcript."""
     d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f); log = P('log.txt'); t0 = time.time()
@@ -70,10 +81,23 @@ def recut(res, fast):
                lines=json.load(open(P('cut_report.json'))))
     res['secs']['cut_render'] = round(time.time() - t0, 1)
     json.dump(res, open(P('result.json'), 'w'), indent=1)
+    if res.get('out_captions'):          # the cut changed, so its caption transcript is stale
+        if os.path.exists(P('caption_words.json')): os.remove(P('caption_words.json'))
+        add_captions(res, fast)
     return res
 
 
-def process(src, OUT, fast, redo=False):
+def process(src, OUT, fast, redo=False, captions=False):
+    r = _process(src, OUT, fast, redo)
+    if captions and 'error' not in r and not r.get('out_captions'):
+        try:
+            r = add_captions(r, fast)
+        except Exception as e:
+            r['caption_error'] = str(e)
+    return r
+
+
+def _process(src, OUT, fast, redo=False):
     t0 = time.time()
     fid = None if os.path.exists(src) else drive_id(src)
     if fid is None and not os.path.exists(src):
@@ -141,6 +165,9 @@ def review(results, OUT):
             rows.append(f"<section><h2>{E(r.get('name') or r['source'])}</h2><p class=err>Failed: {E(r['error'])}</p></section>"); continue
         rel = os.path.relpath(r['out'], OUT)
         n_check = sum(1 for l in r['lines'] if flags(l))
+        caps = ''
+        if r.get('out_captions'):
+            caps = f" · <a href=\"{E(os.path.relpath(r['out_captions'], OUT))}\">with captions</a>" + (f" ⚑ {E(r['caption_note'])}" if r.get('caption_note') else '')
         tr = []
         for l in r['lines']:
             f = flags(l)
@@ -150,7 +177,7 @@ def review(results, OUT):
         rows.append(f"""<section><h2>{E(r['name'])}</h2>
 <p class=meta>{r['raw_dur']:.1f}s raw → <b>{r['cut_dur']:.1f}s</b> · {r['segments']} cuts ·
 {sum(1 for l in r['lines'] if not l['keep'])} pieces removed · {n_check} to check ·
-made in {sum(r['secs'].values()):.0f}s · <a href="{E(rel)}">open video</a></p>
+made in {sum(r['secs'].values()):.0f}s · <a href="{E(rel)}">open video</a>{caps}</p>
 <video src="{E(rel)}" controls preload=none width=270></video>
 <details{' open' if n_check else ''}><summary>Every decision</summary><table>{''.join(tr)}</table></details></section>""")
     ok = [r for r in results if 'error' not in r]
@@ -172,6 +199,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('outdir'); ap.add_argument('sources', nargs='*')
     ap.add_argument('--list'); ap.add_argument('--jobs', type=int, default=1); ap.add_argument('--slow', action='store_true')
+    ap.add_argument('--captions', action='store_true', help='also make <name>_captions.mp4 (captions.py)')
     ap.add_argument('--recut', action='store_true', help='re-cut and re-render finished videos (after a rule change); no new download or transcription')
     a = ap.parse_args()
     srcs = list(a.sources) + ([l.strip() for l in open(a.list) if l.strip() and not l.startswith('#')] if a.list else [])
@@ -181,7 +209,7 @@ def main():
                 if os.path.exists(os.path.join(OUT, d, 'result.json'))]
     t0 = time.time(); results = [None] * len(srcs)
     with cf.ThreadPoolExecutor(a.jobs) as ex:
-        futs = {ex.submit(process, s, OUT, not a.slow, a.recut): i for i, s in enumerate(srcs)}
+        futs = {ex.submit(process, s, OUT, not a.slow, a.recut, a.captions): i for i, s in enumerate(srcs)}
         for f in cf.as_completed(futs):
             i = futs[f]; results[i] = r = f.result()
             print(f"[{sum(x is not None for x in results)}/{len(srcs)}] {r.get('name', r['source'])}: "

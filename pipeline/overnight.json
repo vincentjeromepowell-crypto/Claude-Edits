@@ -5,5 +5,7 @@
   "drafts_folder_regex": "1[-_ ]*drafts",
   "skip_folders": ["_Archive"],
   "skip_names": ["reference"],
-  "max_hours": 5
+  "max_hours": 5,
+  "captions": "both",
+  "captions_by_folder": {}
 }

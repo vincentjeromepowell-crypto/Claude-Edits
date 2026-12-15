@@ -184,6 +184,11 @@ class Drive:
         return self._sheets('POST', f'/v4/spreadsheets/{sheet_id}/values/{rng}:append',
                             dict(valueInputOption='USER_ENTERED', insertDataOption='INSERT_ROWS'), dict(values=rows))
 
+    def set_header(self, sheet_id, header):
+        title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
+        rng = urllib.parse.quote("'" + title.replace("'", "''") + "'!A1", safe='')
+        return self._sheets('PUT', f'/v4/spreadsheets/{sheet_id}/values/{rng}', dict(valueInputOption='RAW'), dict(values=[header]))
+
     def read_rows(self, sheet_id):
         title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
         rng = urllib.parse.quote("'" + title.replace("'", "''") + "'", safe='')

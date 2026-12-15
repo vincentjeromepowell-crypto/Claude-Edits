@@ -5,9 +5,10 @@
 MANIFEST comes from drive_listing.py. For each raw, in the order it was recorded:
   1. skip it if a cut of it is already in Drive (every upload is tagged with its raw's file id),
   2. download, transcribe, cut and render it (batch.py's level-1 edit),
-  3. upload "<raw name> - <first words said>_cut.mp4" to
+  3. caption it (captions.py) unless the campaign's captions setting is off (overnight.json),
+  4. upload "<raw name> - <first words said>_cut.mp4" (and/or "..._captions.mp4") to
      "UGC Deals - AI Cuts/<campaign path>/" (mirrors UGC Deals, minus the 1-Drafts folder),
-  4. delete the local raw to keep the disk free.
+  5. delete the local raw to keep the disk free.
 At the end it writes OUTDIR/review.html and report.html (local) and appends one row per video to
 "AI Edits", a Google Sheet in the output folder: date, campaign, raw, a link to the cut, length before
 and after, status (Done / Check / Failed / Tomorrow) and the judgement calls worth a look.
@@ -74,7 +75,25 @@ def report_html(rows, night, out_link):
     return '<html><body>' + '\n'.join(lines) + '</body></html>'
 
 
-HEADER = ['Date', 'Campaign', 'Raw', 'AI cut', 'Raw length', 'Cut length', 'Status', 'Note']
+HEADER = ['Date', 'Campaign', 'Raw', 'AI cut', 'Raw length', 'Cut length', 'Status', 'Note', 'With captions']
+
+
+def caption_mode(cfg, campaign):
+    """'both', 'captions-only' or 'off' for a campaign path: the longest matching captions_by_folder prefix wins."""
+    best, mode = -1, cfg.get('captions', 'both')
+    for prefix, m in (cfg.get('captions_by_folder') or {}).items():
+        parts = [p for p in prefix.split('/') if p]
+        if campaign[:len(parts)] == parts and len(parts) > best: best, mode = len(parts), m
+    return mode
+
+
+def caption_flag(note):
+    """Placement notes worth a look; moving down to clear the chin is routine, so it isn't flagged."""
+    return note if note and not note.startswith('framed closer') else ''
+
+
+def hyperlink(url, name):
+    return '=HYPERLINK("{}","{}")'.format(url.replace('"', ''), name.replace('"', "''")) if url else ''
 
 
 def mmss(sec):
@@ -83,16 +102,17 @@ def mmss(sec):
 
 def sheet_row(r, night):
     """One AI Edits row. Status: Done, Check (a judgement call worth a look), Failed, Tomorrow (time ran out)."""
-    link = ''
-    if r.get('link'):
-        link = '=HYPERLINK("{}","{}")'.format(r['link'].replace('"', ''), r['upload_name'].replace('"', "''"))
+    link = hyperlink(r.get('link', ''), r.get('upload_name', ''))
+    cap = 'Only' if r.get('captions_only') else hyperlink(r.get('link_captions', ''), r.get('upload_name_captions', ''))
     if r['status'] == 'cut':
-        status = 'Check' if r['checks'] else 'Done'
-        note = '; '.join(r['checks'][:3]) + (f' (+{len(r["checks"]) - 3} more)' if len(r['checks']) > 3 else '')
-        return [night, r['campaign'], r['name'], link, mmss(r['raw_dur']), mmss(r['cut_dur']), status, note]
+        notes = list(r['checks'])
+        if r.get('caption_issue'): notes.insert(0, 'Captions: ' + r['caption_issue'])
+        status = 'Check' if notes else 'Done'
+        note = '; '.join(notes[:3]) + (f' (+{len(notes) - 3} more)' if len(notes) > 3 else '')
+        return [night, r['campaign'], r['name'], link, mmss(r['raw_dur']), mmss(r['cut_dur']), status, note, cap]
     if r['status'] == 'failed':
-        return [night, r['campaign'], r['name'], link, '', '', 'Failed', r['error']]
-    return [night, r['campaign'], r['name'], '', '', '', 'Tomorrow', 'Not started: the night\'s time ran out. It goes first next night.']
+        return [night, r['campaign'], r['name'], link, '', '', 'Failed', r['error'], cap]
+    return [night, r['campaign'], r['name'], '', '', '', 'Tomorrow', 'Not started: the night\'s time ran out. It goes first next night.', '']
 
 
 def checks(res):
@@ -134,21 +154,37 @@ def main():
         if time.time() - t0 > budget:
             row.update(status='deferred'); rows.append(row)
             print(f"[{i}/{len(vids)}] {v['name']}: deferred (time budget used)", flush=True); continue
-        res = batch.process(f"https://drive.google.com/file/d/{v['id']}/view", OUT, True)
+        mode = caption_mode(cfg, v['campaign'])
+        res = batch.process(f"https://drive.google.com/file/d/{v['id']}/view", OUT, True, captions=mode != 'off')
         results.append(res)
         if 'error' in res:
             row.update(status='failed', error=res['error']); rows.append(row)
             print(f"[{i}/{len(vids)}] {v['name']}: FAILED {res['error']}", flush=True); continue
         row.update(status='cut', raw_dur=res['raw_dur'], cut_dur=res['cut_dur'], cuts=res['segments'],
                    upload_name=upload_name(v, res), checks=checks(res), local=res['out'])
+        if mode != 'off':
+            if res.get('out_captions'):
+                row.update(upload_name_captions=row['upload_name'].replace('_cut.mp4', '_captions.mp4'),
+                           caption_issue=caption_flag(res.get('caption_note', '')))
+            else:
+                row['caption_issue'] = f"not made ({res.get('caption_error', 'unknown error')[:200]}); the plain cut is uploaded"
+        if mode == 'captions-only' and res.get('out_captions'):     # only the captioned copy goes up
+            row.update(upload_name=row.pop('upload_name_captions'), captions_only=True)
         if upload:
             try:
                 parent = drive.path(root['id'], v['campaign'])
                 props = dict(role='cut', src=v['id'], raw=v['name'][:80])
                 desc = (f"Level-1 cut of {v['path']}/{v['name']} ({res['raw_dur']:.0f}s raw → {res['cut_dur']:.1f}s). "
                         f"Said: {kept_text(res)}")
-                f = drive.upload(res['out'], row['upload_name'], parent, props, desc)
-                row['link'] = f.get('webViewLink', '')
+                if row.get('captions_only'):
+                    f = drive.upload(res['out_captions'], row['upload_name'], parent, dict(props, kind='captions'), desc)
+                    row['link'] = f.get('webViewLink', '')
+                else:
+                    f = drive.upload(res['out'], row['upload_name'], parent, dict(props, kind='plain'), desc)
+                    row['link'] = f.get('webViewLink', '')
+                    if row.get('upload_name_captions'):
+                        f = drive.upload(res['out_captions'], row['upload_name_captions'], parent, dict(props, kind='captions'), desc)
+                        row['link_captions'] = f.get('webViewLink', '')
             except gdrive.DriveError as e:
                 row.update(status='failed', error=f'cut fine, upload failed: {e} (local copy kept: {res["out"]})')
         if row['status'] == 'cut' and 'keep-raw' not in opt and os.path.exists(res.get('raw', '')):
@@ -167,7 +203,9 @@ def main():
     if upload and news:
         try:
             log = drive.log_sheet(root['id'], 'AI Edits', HEADER)
-            failed_before = {(x[1], x[2], x[7]) for x in drive.read_rows(log['id']) if len(x) > 7 and x[6] == 'Failed'}
+            existing = drive.read_rows(log['id'])
+            if existing and len(existing[0]) < len(HEADER): drive.set_header(log['id'], HEADER)   # sheet made before a column was added
+            failed_before = {(x[1], x[2], x[7]) for x in existing if len(x) > 7 and x[6] == 'Failed'}
             new_rows = [sheet_row(r, night) for r in news]
             new_rows = [x for x in new_rows if not (x[6] == 'Failed' and (x[1], x[2], x[7]) in failed_before)]  # log a failure once
             if new_rows: drive.append_rows(log['id'], new_rows)
