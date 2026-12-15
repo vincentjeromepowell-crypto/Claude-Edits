@@ -167,3 +167,32 @@ The first run found two misses:
 - A mumbled "I ha—" (transcribed "bye gay") was kept before "I hate gatekeeping". The fix: the new low-confidence clause in rule 4.
 
 Each fix flipped only its target lines. Every output was re-transcribed, and every line is said once.
+
+## Script-matched assembly: hooks × body × CTAs (`assemble.py`)
+
+For scripted volume (TikTok Shop, Trybe): record a body, a stack of hooks and CTAs in any files, under any names. Then:
+
+```
+python3 -I pipeline/batch.py output/<product>/clips --list sources.txt        # level-1 cut of every clip
+python3 -I pipeline/assemble.py output/<product>/clips script.json output/<product>/out [--dry] [--only=H01,H02] [--overlay=hook|all|off]
+```
+
+`script.json` holds the product name, the body, each hook (spoken text plus on-screen `overlay`) and each CTA, as written by the script skill. A hook can instead be a `clone` with `lines: [[side, text], ...]`. A `[direction]` inside a text marks a deliberate non-speech moment (a sprint, a sound demo).
+
+**How it decides, in order:**
+1. **Script mode cut:** each clip is re-cut with `autocut.py --keep-takes=1`. Dead space and filler still go, but every take stays, so the script, not the retake guesser, picks takes. This is how "No drive, no waiting…" kept "No driving", which level 1 had dropped as a false start.
+2. **Line → script part:** each kept line is aligned to every part with local alignment (Smith-Waterman on words: match +2, mismatch −1, skipped script word −1, extra spoken word −0.5). Fuzzy word match: drive ~ driving, numbers spelled out.
+   - A line goes to the part that contains the largest share of it (needs 50%).
+   - A clip that is 70%+ one part claims its own off-script lines, and wins ties ("Wait" vs "waiting").
+3. **Takes within a part:** last take wins by script position. A line that starts at or before the previous line's script position replaces it.
+   - Continuation is matched from the previous line onward, so a phrase the script says twice ("This is how… This is how…") isn't taken for a restart.
+   - A line that is nearly the same words as an earlier one replaces it, script or not.
+   - A line with under 30% (or fewer than 2 words) in the script is an **ad-lib**: kept in place, flagged on the review page.
+4. **Directions:** at a `[direction]`, the raw footage from the last word before it to the first word after it is kept whole (up to 8 s), even inside one line. The MERACH sprint (5.5 s of flywheel) survives this way.
+5. **Best clip per part:** if a part appears in several clips, the one covering most of the script wins.
+6. **Clone hooks:** two takes from a locked-off tripod, with the person on opposite halves. The halves are found by motion and stacked, with audio from whoever speaks. The listener's half plays that take's own footage from just after its previous line.
+7. **Render:** each part renders once (hook text in the measured Sideshift title style, balanced line breaks, shown while the hook plays). Every hook × CTA combination is then joined with a stream copy, so 26 videos take ~2.5 min.
+
+**Review page flags:** a part not found, coverage under 85% (you said it differently, or skipped part of it), ad-libs, clone hooks.
+
+**MERACH test (17 unnamed-in-practice clips, 13 hooks + clone, 2 CTAs → 26 videos):** every part was found by content. Re-transcribed outputs say each line once, in script order, with the sprint kept.

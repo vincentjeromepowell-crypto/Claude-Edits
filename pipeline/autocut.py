@@ -47,8 +47,9 @@ for i, it in enumerate(items):
     if it['n'] == 0: it.update(keep=False, why='no words (breath/noise)'); continue
     if d < MIN_DUR or it['n'] / d > MAX_WPS: it.update(keep=False, why=f'too short to be a line ({d:.2f}s)'); continue
     if all(x in FILLERS for x in it['text'].split()): it.update(keep=False, why='filler only'); continue
+KEEP_TAKES = opt.get('keep-takes') == '1'   # script mode: keep every take; assemble.py picks takes by script position
 for i, it in enumerate(items):
-    if not it['keep']: continue
+    if not it['keep'] or KEEP_TAKES: continue
     for j in range(i + 1, len(items)):
         b = items[j]
         if b['s'] - it['e'] > RETAKE_WINDOW: break
