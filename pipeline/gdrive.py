@@ -39,11 +39,14 @@ class Drive:
     @classmethod
     def from_env(cls):
         need = ['GDRIVE_CLIENT_ID', 'GDRIVE_CLIENT_SECRET', 'GDRIVE_REFRESH_TOKEN']
-        missing = [k for k in need if not os.environ.get(k)]
+        # Forgive paste slips around a value: spaces, quotes, or the <...> of a copied placeholder.
+        # Google client IDs, secrets and refresh tokens never begin or end with any of these.
+        vals = {k: os.environ.get(k, '').strip().strip('<>"\'').strip() for k in need}
+        missing = [k for k in need if not vals[k]]
         if missing:
             raise DriveError('missing environment variables ' + ', '.join(missing) +
                              ': add them in the Claude-Edits environment settings (see pipeline/OVERNIGHT.md), then start a new session')
-        return cls(*(os.environ[k] for k in need))
+        return cls(*(vals[k] for k in need))
 
     # ---------- HTTP ----------
     def _auth(self):
