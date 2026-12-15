@@ -1,0 +1,98 @@
+# Overnight runner: Drive → level-1 cuts → back to Drive
+
+Every night a scheduled Claude session finds the raw takes Vincent uploaded to any campaign's `1-Drafts`
+folder in **UGC Deals**, cuts them (dead space + best take, the level-1 edit), and uploads each cut to
+**UGC Deals - AI Cuts**, a folder tree that mirrors UGC Deals:
+
+```
+UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
+  → UGC Deals - AI Cuts/Trybe/Ritual/IMG_6934 - stop wasting money on vitamins_cut.mp4
+```
+
+- **Names:** each cut is named after its raw plus the first words said, so you can tell takes apart without opening them. The Drive description holds the whole kept transcript, so Drive search finds a cut by anything said in it.
+- **Report:** a Google Doc, `_Nightly reports/<date> overnight cuts`, links every new cut with its raw → cut length and quotes the judgement calls worth a look (dropped false starts and fillers, loose retake matches).
+- **Each raw is cut once:** every upload is tagged with its raw's Drive id, and the runner checks those tags before cutting. Delete a cut in Drive to have it made again the next night.
+- **Which raws:** videos in a `1-Drafts` / `1_Drafts` folder (or a subfolder of one), uploaded on or after `start_date` in `overnight.json`, not under `_Archive`, and without "reference" in the name. Older raws are left alone; to cut a backlog, run it by hand with an earlier `--since`.
+- **Time:** about 2.5 min per 3-min raw. A night is capped at `max_hours` (5); anything left goes first the next night.
+
+## Why it needs its own Drive token
+
+The Drive connector can read everything but refuses uploads over ~7 MB, and a cut is 20–90 MB.
+So the runner uploads through the Drive API itself, with a token you make once.
+
+The token gets the `drive.file` scope only: it can see and change only the files and folders the runner made. It can't open, change or delete anything else in your Drive.
+Reading and downloading raws is done by the connector and by the raws' "anyone with the link" sharing (UGC Deals is shared that way, and its files inherit it).
+
+## One-time setup (about 10 minutes)
+
+1. **Make a Google Cloud project.** Go to console.cloud.google.com, create a project (name it "Claude Edits"), then go to APIs & Services → Library → **Google Drive API** → Enable.
+2. **Set up the consent screen.** In Google Auth Platform (or "OAuth consent screen"):
+   - User type: External. App name: Claude Edits. Your email for both contact fields.
+   - Data access → Add scope → `https://www.googleapis.com/auth/drive.file`.
+   - Audience → **Publish app** (status "In production").
+   Skip this last step and Google expires the token after 7 days. The "unverified app" warning you'll see when you sign in is expected for your own app: click Advanced → Go to Claude Edits.
+3. **Make the client.** Clients → Create client → **Web application**.
+   - Authorized redirect URI: `https://developers.google.com/oauthplayground`
+   - Copy the client ID and client secret.
+4. **Make the refresh token.** Go to developers.google.com/oauthplayground.
+   - Gear icon → tick "Use your own OAuth credentials" → paste the ID and secret.
+   - In Step 1, type `https://www.googleapis.com/auth/drive.file` into the box → Authorize APIs → sign in with the Google account that owns UGC Deals.
+   - Step 2 → "Exchange authorization code for tokens" → copy the **refresh token**.
+5. **Store the three values.** In the Claude app, open the Claude-Edits environment's settings (the cloud environment menu in a session's title bar → Edit) and add these environment variables:
+   ```
+   GDRIVE_CLIENT_ID=...
+   GDRIVE_CLIENT_SECRET=...
+   GDRIVE_REFRESH_TOKEN=...
+   ```
+   Never paste them into a chat. Environment variables can be read by commands run in this environment's sessions; `drive.file` keeps that to the runner's own folder. You can revoke the token at any time at myaccount.google.com/permissions.
+6. **Check it.** Start a new session in Claude-Edits and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
+
+## Nightly run (what the scheduled session does)
+
+The scheduled task's prompt points here. Steps for that session:
+
+1. **Check the token:** `python3 -I pipeline/gdrive.py check`. If it fails, cut nothing. Reply with the error in one line and the setup step that fixes it.
+2. **Work out `SINCE`:** the later of `start_date` in `pipeline/overnight.json` and 14 days ago, as `YYYY-MM-DD`.
+3. **List Drive with the Google Drive connector** (`search_files`, `excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Root id is `drive_root_id` in `overnight.json`.
+   - Videos: `'<root>' in ancestors and mimeType contains 'video/' and createdTime >= '<SINCE>T00:00:00Z'`
+   - Folders: `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`
+
+   Save every page as a JSON file in `output/nightly/<date>/listing/`. A page too large to show inline is already saved to a file: copy that file. Write a page shown inline to a file as-is.
+4. **Build the manifest:**
+   ```
+   python3 -I pipeline/drive_listing.py output/nightly/<date>/manifest.json output/nightly/<date>/listing/*.json --since=<SINCE>
+   ```
+   If it lists 0 raws, reply "No new raws tonight." and stop.
+5. **Cut and upload.** Run this as a background command, then wait for it to finish:
+   ```
+   HF_HUB_DISABLE_XET=1 python3 -I pipeline/overnight.py output/nightly/<date>/manifest.json output/nightly/<date>
+   ```
+   Raws already cut are skipped, so if it stops part-way, run the same command again.
+6. **Reply.** This is the push notification, so keep it short:
+   - the report Doc's link;
+   - one line per new cut: campaign, raw name, raw → cut length, and any judgement call worth a look, quoted;
+   - failures with their reason;
+   - anything deferred to tomorrow.
+
+## By hand
+
+```
+python3 -I pipeline/drive_listing.py manifest.json listing/*.json --since=2026-12-01   # backlog
+python3 -I pipeline/overnight.py manifest.json output/backlog --limit=5                  # first five only
+python3 -I pipeline/overnight.py manifest.json output/test --no-upload                   # no Drive writes, no token needed
+```
+
+## Files
+
+- `overnight.json`: the settings (root folder, output folder name, start date, which folders and names count, time cap).
+- `drive_listing.py`: turns connector search results into the manifest.
+- `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), uploads it, writes the report.
+- `gdrive.py`: the Drive API client. It needs only the standard library, uploads resumably (a dropped connection carries on from the last chunk Drive confirmed), and reads its token from the three environment variables.
+
+**Tested** on three raws from UGC Deals (Chisel, Simply Wise, Vugola), with a local stand-in for the Drive API:
+- every cut uploaded into the mirrored folder with its tags and description;
+- a dropped chunk mid-upload resumed byte-exact;
+- a rerun skipped all three;
+- a bad token stopped the run before any download.
+
+The real Drive API is first exercised by the token check in setup step 6.

@@ -168,6 +168,11 @@ The first run found two misses:
 
 Each fix flipped only its target lines. Every output was re-transcribed, and every line is said once.
 
+## Overnight runner
+
+The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
+Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `overnight.py`, `drive_listing.py`, `gdrive.py` and `overnight.json`.
+
 ## Script-matched assembly: hooks × body × CTAs (`assemble.py`)
 
 For scripted volume (TikTok Shop, Trybe): record a body, a stack of hooks and CTAs in any files, under any names. Then:

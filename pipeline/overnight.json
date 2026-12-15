@@ -1,0 +1,9 @@
+{
+  "drive_root_id": "1fjZbHHJ9m6u9O0TRGfMoXvUn_F9dvtfd",
+  "output_folder_name": "UGC Deals - AI Cuts",
+  "start_date": "2026-12-15",
+  "drafts_folder_regex": "1[-_ ]*drafts",
+  "skip_folders": ["_Archive"],
+  "skip_names": ["reference"],
+  "max_hours": 5
+}

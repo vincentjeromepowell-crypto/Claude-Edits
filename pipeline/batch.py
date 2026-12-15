@@ -89,8 +89,11 @@ def process(src, OUT, fast, redo=False):
             raw = download(fid, os.path.join(OUT, '_downloads'))
         else:
             raw = os.path.abspath(src)
-        name = slug(raw); d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
+        name = slug(raw); d = os.path.join(OUT, name)
         res_path = os.path.join(d, 'result.json')
+        if os.path.exists(res_path) and json.load(open(res_path)).get('source') != src:   # same file name, different video
+            name = f'{name}_{tag[:6]}'; d = os.path.join(OUT, name); res_path = os.path.join(d, 'result.json')
+        os.makedirs(d, exist_ok=True)
         if os.path.exists(res_path):
             r = json.load(open(res_path))
             return recut(r, fast) if redo else r
