@@ -10,7 +10,16 @@ UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
 ```
 
 - **Names:** each cut is named after its raw plus the first words said, so you can tell takes apart without opening them. The Drive description holds the whole kept transcript, so Drive search finds a cut by anything said in it.
-- **Report:** a Google Doc, `_Nightly reports/<date> overnight cuts`, links every new cut with its raw → cut length and quotes the judgement calls worth a look (dropped false starts and fillers, loose retake matches).
+- **Log:** **AI Edits**, a Google Sheet in the output folder, gets one row per video each night. Campaign is a column, so new campaigns never add columns:
+
+  | Date | Campaign | Raw | AI cut | Raw length | Cut length | Status | Note |
+  |---|---|---|---|---|---|---|---|
+
+  - **Done:** cut and uploaded.
+  - **Check:** cut, with a judgement call worth a look, quoted in Note (a dropped false start or filler, a loose retake match).
+  - **Failed:** couldn't be done; Note says why. A failure is logged once, not every night it repeats.
+  - **Tomorrow:** the night's time ran out before this one started.
+- **Notification:** each night's run is its own Claude session. Its last message is a short summary, and with notifications on it pushes to your phone.
 - **Each raw is cut once:** every upload is tagged with its raw's Drive id, and the runner checks those tags before cutting. Delete a cut in Drive to have it made again the next night.
 - **Which raws:** videos in a `1-Drafts` / `1_Drafts` folder (or a subfolder of one), uploaded on or after `start_date` in `overnight.json`, not under `_Archive`, and without "reference" in the name. Older raws are left alone; to cut a backlog, run it by hand with an earlier `--since`.
 - **Time:** about 2.5 min per 3-min raw. A night is capped at `max_hours` (5); anything left goes first the next night.
@@ -25,7 +34,7 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
 
 ## One-time setup (about 10 minutes)
 
-1. **Make a Google Cloud project.** Go to console.cloud.google.com, create a project (name it "Claude Edits"), then go to APIs & Services → Library → **Google Drive API** → Enable.
+1. **Make a Google Cloud project.** Go to console.cloud.google.com and create a project (name it "Claude Edits"). Then go to APIs & Services → Library and enable **Google Drive API** and **Google Sheets API**.
 2. **Set up the consent screen.** In Google Auth Platform (or "OAuth consent screen"):
    - User type: External. App name: Claude Edits. Your email for both contact fields.
    - Data access → Add scope → `https://www.googleapis.com/auth/drive.file`.
@@ -69,7 +78,7 @@ The scheduled task's prompt points here. Steps for that session:
    ```
    Raws already cut are skipped, so if it stops part-way, run the same command again.
 6. **Reply.** This is the push notification, so keep it short:
-   - the report Doc's link;
+   - the AI Edits sheet's link;
    - one line per new cut: campaign, raw name, raw → cut length, and any judgement call worth a look, quoted;
    - failures with their reason;
    - anything deferred to tomorrow.
@@ -86,11 +95,12 @@ python3 -I pipeline/overnight.py manifest.json output/test --no-upload          
 
 - `overnight.json`: the settings (root folder, output folder name, start date, which folders and names count, time cap).
 - `drive_listing.py`: turns connector search results into the manifest.
-- `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), uploads it, writes the report.
-- `gdrive.py`: the Drive API client. It needs only the standard library, uploads resumably (a dropped connection carries on from the last chunk Drive confirmed), and reads its token from the three environment variables.
+- `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), uploads it, adds its row to the AI Edits sheet.
+- `gdrive.py`: the Drive and Sheets API client. It needs only the standard library, uploads resumably (a dropped connection carries on from the last chunk Drive confirmed), and reads its token from the three environment variables.
 
 **Tested** on three raws from UGC Deals (Chisel, Simply Wise, Vugola), with a local stand-in for the Drive API:
 - every cut uploaded into the mirrored folder with its tags and description;
+- the AI Edits sheet was made once, with Done, Check and Failed rows, and a repeat failure wasn't logged twice;
 - a dropped chunk mid-upload resumed byte-exact;
 - a rerun skipped all three;
 - a bad token stopped the run before any download.

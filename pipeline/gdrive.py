@@ -13,9 +13,10 @@ the runner owns ("UGC Deals - AI Cuts"); Vincent may move that folder anywhere, 
 Every upload carries appProperties {src: <raw Drive file id>}: that is the runner's memory of what is
 done, so a fresh cloud session each night knows which raws are already cut without any local state.
 """
-import os, json, time, uuid, urllib.request, urllib.parse, urllib.error
+import os, json, time, urllib.request, urllib.parse, urllib.error
 
 API = os.environ.get('GDRIVE_API_BASE', 'https://www.googleapis.com')        # override only for tests
+SHEETS = os.environ.get('GDRIVE_SHEETS_BASE', 'https://sheets.googleapis.com')
 TOKEN_URL = os.environ.get('GDRIVE_TOKEN_URL', 'https://oauth2.googleapis.com/token')
 FOLDER = 'application/vnd.google-apps.folder'
 CHUNK = 16 * 1024 * 1024        # resumable upload chunk; must be a multiple of 256 KiB
@@ -156,16 +157,43 @@ class Drive:
                 r = {k.lower(): v for k, v in h.items()}.get('range')       # e.g. "bytes=0-16777215"
                 sent = int(r.split('-')[1]) + 1 if r else 0
 
-    def upload_doc(self, html_text, name, parent):
-        """A small HTML report, converted to a Google Doc so it opens nicely on a phone."""
-        b = uuid.uuid4().hex
-        meta = dict(name=name, parents=[parent], mimeType='application/vnd.google-apps.document')
-        body = (f'--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(meta)}\r\n'
-                f'--{b}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n{html_text}\r\n--{b}--').encode()
-        url = API + '/upload/drive/v3/files?' + urllib.parse.urlencode(dict(uploadType='multipart', fields='id,webViewLink'))
-        _, _, out = self._req('POST', url, body, {'Content-Type': f'multipart/related; boundary={b}'})
-        return json.loads(out)
+    # ---------- the AI Edits log sheet ----------
+    def log_sheet(self, parent, name, header):
+        """The runner's running log: a Google Sheet it made itself (so drive.file can write it), found by its role tag."""
+        hit = self.search("appProperties has { key='role' and value='edit-log' } and "
+                          "mimeType='application/vnd.google-apps.spreadsheet'")
+        if hit: return hit[0]
+        f = self._json('POST', '/drive/v3/files', dict(fields='id,name,webViewLink'),
+                       dict(name=name, parents=[parent], mimeType='application/vnd.google-apps.spreadsheet',
+                            appProperties=dict(role='edit-log')))
+        sheet = self._sheets('GET', f"/v4/spreadsheets/{f['id']}", dict(fields='sheets.properties'))['sheets'][0]['properties']
+        self.append_rows(f['id'], [header])
+        self._sheets('POST', f"/v4/spreadsheets/{f['id']}:batchUpdate", body=dict(requests=[
+            dict(updateSheetProperties=dict(properties=dict(sheetId=sheet['sheetId'], title='AI Edits',
+                                                            gridProperties=dict(frozenRowCount=1)),
+                                            fields='title,gridProperties.frozenRowCount')),
+            dict(repeatCell=dict(range=dict(sheetId=sheet['sheetId'], startRowIndex=0, endRowIndex=1),
+                                 cell=dict(userEnteredFormat=dict(textFormat=dict(bold=True))),
+                                 fields='userEnteredFormat.textFormat.bold'))]))
+        return f
 
+    def append_rows(self, sheet_id, rows):
+        """Append rows under the last filled row of the first tab. Values starting with = are formulas (e.g. HYPERLINK)."""
+        title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
+        rng = urllib.parse.quote("'" + title.replace("'", "''") + "'!A1", safe='')
+        return self._sheets('POST', f'/v4/spreadsheets/{sheet_id}/values/{rng}:append',
+                            dict(valueInputOption='USER_ENTERED', insertDataOption='INSERT_ROWS'), dict(values=rows))
+
+    def read_rows(self, sheet_id):
+        title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
+        rng = urllib.parse.quote("'" + title.replace("'", "''") + "'", safe='')
+        return self._sheets('GET', f'/v4/spreadsheets/{sheet_id}/values/{rng}').get('values', [])
+
+    def _sheets(self, method, path, params=None, body=None):
+        url = SHEETS + path + ('?' + urllib.parse.urlencode(params) if params else '')
+        data = json.dumps(body).encode() if body is not None else None
+        _, _, out = self._req(method, url, data, {'Content-Type': 'application/json'} if data else None)
+        return json.loads(out or b'{}')
 
 if __name__ == '__main__':      # `python3 -I pipeline/gdrive.py check` : confirm the token works
     d = Drive.from_env()

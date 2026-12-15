@@ -63,7 +63,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 
 ## Overnight runner (Drive folder → cuts → back to Drive)
 
-A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, and uploads the cuts plus a report Doc.
+A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, and uploads the cuts, and adds a row per video to the **AI Edits** sheet.
 Everything about it is in `pipeline/OVERNIGHT.md`:
 - the one-time token setup;
 - the exact nightly steps, which a scheduled session must follow;

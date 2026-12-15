@@ -8,8 +8,9 @@ MANIFEST comes from drive_listing.py. For each raw, in the order it was recorded
   3. upload "<raw name> - <first words said>_cut.mp4" to
      "UGC Deals - AI Cuts/<campaign path>/" (mirrors UGC Deals, minus the 1-Drafts folder),
   4. delete the local raw to keep the disk free.
-At the end it writes OUTDIR/review.html (local) and uploads "<date> overnight cuts", a Google Doc with
-every video's Drive link, its length before and after, and the judgement calls worth a look.
+At the end it writes OUTDIR/review.html and report.html (local) and appends one row per video to
+"AI Edits", a Google Sheet in the output folder: date, campaign, raw, a link to the cut, length before
+and after, status (Done / Check / Failed / Tomorrow) and the judgement calls worth a look.
 
 It's safe to stop and rerun: finished videos are skipped, locally and in Drive. --max-hours stops
 starting new videos once the time is used; the next night picks up the rest.
@@ -71,6 +72,27 @@ def report_html(rows, night, out_link):
         elif r['status'] == 'deferred':
             lines.append(f"<p><b>{E(r['name'])}</b>: not started (time budget used); it goes first tomorrow night.</p>")
     return '<html><body>' + '\n'.join(lines) + '</body></html>'
+
+
+HEADER = ['Date', 'Campaign', 'Raw', 'AI cut', 'Raw length', 'Cut length', 'Status', 'Note']
+
+
+def mmss(sec):
+    return f'{int(sec) // 60}:{int(round(sec)) % 60:02d}'
+
+
+def sheet_row(r, night):
+    """One AI Edits row. Status: Done, Check (a judgement call worth a look), Failed, Tomorrow (time ran out)."""
+    link = ''
+    if r.get('link'):
+        link = '=HYPERLINK("{}","{}")'.format(r['link'].replace('"', ''), r['upload_name'].replace('"', "''"))
+    if r['status'] == 'cut':
+        status = 'Check' if r['checks'] else 'Done'
+        note = '; '.join(r['checks'][:3]) + (f' (+{len(r["checks"]) - 3} more)' if len(r['checks']) > 3 else '')
+        return [night, r['campaign'], r['name'], link, mmss(r['raw_dur']), mmss(r['cut_dur']), status, note]
+    if r['status'] == 'failed':
+        return [night, r['campaign'], r['name'], link, '', '', 'Failed', r['error']]
+    return [night, r['campaign'], r['name'], '', '', '', 'Tomorrow', 'Not started: the night\'s time ran out. It goes first next night.']
 
 
 def checks(res):
@@ -141,14 +163,17 @@ def main():
         batch.review(results, OUT)
     json.dump(rows, open(os.path.join(OUT, 'night.json'), 'w'), indent=1)
     news = [r for r in rows if r['status'] in ('cut', 'failed', 'deferred')]
-    page = report_html(news, night, root.get('webViewLink', '') if root else '')
-    open(os.path.join(OUT, 'report.html'), 'w').write(page)
+    open(os.path.join(OUT, 'report.html'), 'w').write(report_html(news, night, root.get('webViewLink', '') if root else ''))
     if upload and news:
         try:
-            rep = drive.upload_doc(page, f'{night} overnight cuts', drive.folder('_Nightly reports', root['id'])['id'])
-            print('report:', rep.get('webViewLink', rep['id']))
+            log = drive.log_sheet(root['id'], 'AI Edits', HEADER)
+            failed_before = {(x[1], x[2], x[7]) for x in drive.read_rows(log['id']) if len(x) > 7 and x[6] == 'Failed'}
+            new_rows = [sheet_row(r, night) for r in news]
+            new_rows = [x for x in new_rows if not (x[6] == 'Failed' and (x[1], x[2], x[7]) in failed_before)]  # log a failure once
+            if new_rows: drive.append_rows(log['id'], new_rows)
+            print('log:', log.get('webViewLink', log['id']))
         except gdrive.DriveError as e:
-            print('report upload failed:', e)
+            print('AI Edits sheet not updated:', e)
     n = {s: sum(r['status'] == s for r in rows) for s in ('cut', 'already', 'failed', 'deferred')}
     print(f"done in {(time.time() - t0) / 60:.0f} min: {n['cut']} cut, {n['already']} already done, "
           f"{n['failed']} failed, {n['deferred']} deferred → {os.path.join(OUT, 'night.json')}")
