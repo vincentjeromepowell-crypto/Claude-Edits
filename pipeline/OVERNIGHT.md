@@ -20,6 +20,9 @@ UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
   - `off`: just the clean cut.
 
   A key is a folder path under UGC Deals. The longest matching key wins, so a brand can differ from its platform. Layout and timing are in `README.md` (Level 2).
+- **Hook text** (level 3, being built; not used yet) has the same kind of setting: `hook_text` / `hook_text_by_folder`, `on` or `off`.
+  - Defaults: on for Tech UGC and Tiktok Shop, off for Trybe (most Trybe videos have no text hook, and brands have rejected videos for it).
+  - The words will come from the script doc in the raw's `1-Drafts` folder. The script skills save it there; see `script-skill-save-step.md`.
 
 - **Names:** each cut is named after its raw plus the first words said, so you can tell takes apart without opening them. The Drive description holds the whole kept transcript, so Drive search finds a cut by anything said in it.
 - **Log:** **AI Edits**, a Google Sheet in the output folder, gets one row per video each night. Campaign is a column, so new campaigns never add columns:
