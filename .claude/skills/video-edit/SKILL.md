@@ -57,7 +57,19 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
    - In the reply, give one line per video: raw length → cut length, and anything worth checking.
    - Name what was cut by quoting the line text and its time, not the internal chunk numbers.
    - Failed videos: give the reason from the review page (usually "not shared by link").
-6. **Drive upload.** The Drive connector only accepts files up to ~7 MB, so finished edits can't be uploaded through it. Vincent downloads them from the app. Don't offer to upload full-quality videos to Drive.
+6. **Drive upload.** The Drive connector refuses files over ~7 MB, so never upload cuts through it.
+   If the `GDRIVE_*` token is set up (`python3 -I pipeline/gdrive.py check` passes), `pipeline/overnight.py` uploads cuts
+   to **UGC Deals - AI Cuts**; see `pipeline/OVERNIGHT.md`. Otherwise Vincent downloads them from the app.
+
+## Overnight runner (Drive folder → cuts → back to Drive)
+
+A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, and uploads the cuts, and adds a row per video to the **AI Edits** sheet.
+Everything about it is in `pipeline/OVERNIGHT.md`:
+- the one-time token setup;
+- the exact nightly steps, which a scheduled session must follow;
+- how to run a backlog by hand.
+
+When a scheduled prompt says to do the nightly run, follow that file's "Nightly run" section step by step.
 
 ## Scripted volume: hooks × body × CTAs (TikTok Shop, Trybe)
 
