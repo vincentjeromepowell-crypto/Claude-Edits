@@ -3,7 +3,7 @@ name: video-edit
 description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Later levels (captions, on-screen text, overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
 ---
 
-# Video edit (level 1: dead space + best take)
+# Video edit (level 1: dead space + best take; script-matched hook × body × CTA assembly)
 
 The tools live in `pipeline/` of this repo. `pipeline/README.md` has the measured style constants, the
 best-take rules and how they were validated; read it when you need detail beyond this page.
@@ -59,6 +59,21 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
    - Failed videos: give the reason from the review page (usually "not shared by link").
 6. **Drive upload.** The Drive connector only accepts files up to ~7 MB, so finished edits can't be uploaded through it. Vincent downloads them from the app. Don't offer to upload full-quality videos to Drive.
 
+## Scripted volume: hooks × body × CTAs (TikTok Shop, Trybe)
+
+Use when Vincent gives a Drive folder of raw clips plus the script doc (from his TikTok Shop / hook-matrix script tool).
+File names don't matter; every clip is matched to the script by what was said.
+
+1. List the folder's videos with the Drive connector (`parentId = '<folder id>'`), write their ids to `output/<product>/sources.txt`,
+   and run `batch.py output/<product>/clips --list output/<product>/sources.txt` (background).
+2. Read the script doc and write `output/<product>/script.json` (format in `pipeline/README.md`): body, hooks with their spoken
+   text and on-screen `overlay`, CTAs. A clone hook gets `"clone": true` and `lines`. Put a `[direction]` where a non-speech
+   moment must be kept (a sprint, a sound demo); if the script lists a direction after a hook, place it between the words it belongs between.
+3. `python3 -I pipeline/assemble.py output/<product>/clips output/<product>/script.json output/<product>/out --dry` and read it:
+   every part found, lines in script order, nothing said twice. Then run it without `--dry`.
+4. Check the finished videos: re-transcribe two or three, and look at a frame of a hook (text) and of any clone hook.
+5. Deliver `out/review.html` and the combos. Report missing parts (a hook not recorded), low coverage, and ad-libs by quoting them.
+
 ## Single video, step by step (for debugging or tuning)
 
 ```
@@ -80,7 +95,7 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 
 ## Not built yet
 
-Captions, on-screen text, image/video overlays, zooms and punch-ins, SFX, text animations, clone (two-of-me) templates and a B-roll index are all still to build.
+Captions, image/video overlays, zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Hook on-screen text and clone split-screens exist only inside the hook × body × CTA assembly.
 
 - `pipeline/render.py` can already draw captions, titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
 - What's missing is generating those specs automatically.
