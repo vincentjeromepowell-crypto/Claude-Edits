@@ -99,7 +99,7 @@ vids = []
 for v in spec['videos']:
     p, sz = vid_reader(v); vids.append(dict(v=v, p=p, sz=sz, last=None))
 
-# ---------- direct path: nothing drawn on top (dead-space-only cuts) -> one ffmpeg pass, no Python frames ----------
+# ---------- direct path: nothing drawn on top except a caption track -> one ffmpeg pass, no Python frames ----------
 segs = spec['segments']; src = spec['main']
 if not layers and not spec['videos'] and not spec.get('aroll_color'):
     cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
@@ -110,7 +110,13 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"   # 4 ms fades: no clicks at cuts
                   f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
         cat.append(f"[v{i}][a{i}]")
-    fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[v][a]")
+    if spec.get('caption_track'):        # captions.py: pre-drawn caption images, each shown for exactly its frames
+        cmd += ['-framerate', '30', '-i', spec['caption_track']]
+        fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
+        fl.append(f"[vc]settb=1/30,setpts=N[vg];[{len(segs)}:v]format=rgba,settb=1/30,setpts=N[cap];"   # same frame grid: frame n gets caption image n
+                  f"[vg][cap]overlay=0:0:eof_action=pass:format=auto[v]")
+    else:
+        fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[v][a]")
     open(OUT + '.f.txt', 'w').write(';\n'.join(fl))
     cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
             '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
