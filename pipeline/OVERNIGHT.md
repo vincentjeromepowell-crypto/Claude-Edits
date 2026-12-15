@@ -39,7 +39,8 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
    - User type: External. App name: Claude Edits. Your email for both contact fields.
    - Data access → Add scope → `https://www.googleapis.com/auth/drive.file`.
    - Audience → **Publish app** (status "In production").
-   Skip this last step and Google expires the token after 7 days. The "unverified app" warning you'll see when you sign in is expected for your own app: click Advanced → Go to Claude Edits.
+   Skip this last step and Google expires the token after 7 days.
+   **If Publish app is greyed out:** Google wants an Application home page and privacy policy link on the Branding page, on a domain listed under Authorized domains. Until those are in, stay in Testing: Audience → Test users → add your own Gmail. The token then lasts 7 days, so redo step 4 weekly and replace `GDRIVE_REFRESH_TOKEN`. An expired token makes the nightly run stop before cutting anything and say so. Once you publish, make one last token and the weekly renewal ends. The "unverified app" warning you'll see when you sign in is expected for your own app: click Advanced → Go to Claude Edits.
 3. **Make the client.** Clients → Create client → **Web application**.
    - Authorized redirect URI: `https://developers.google.com/oauthplayground`
    - Copy the client ID and client secret.
