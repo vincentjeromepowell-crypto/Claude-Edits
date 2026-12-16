@@ -1,11 +1,13 @@
 """Overnight runner: raw videos in Drive -> level-1 cuts -> uploaded back to Drive, plus a report Doc.
 
-  python3 -I pipeline/overnight.py MANIFEST OUTDIR [--no-upload] [--max-hours=H] [--limit=N] [--keep-raw]
+  python3 -I pipeline/overnight.py MANIFEST OUTDIR [--no-upload] [--max-hours=H] [--limit=N] [--keep-raw] [--scripts=DIR]
 
 MANIFEST comes from drive_listing.py. For each raw, in the order it was recorded:
   1. skip it if a cut of it is already in Drive (every upload is tagged with its raw's file id),
   2. download, transcribe, cut and render it (batch.py's level-1 edit),
-  3. caption it (captions.py) unless the campaign's captions setting is off (overnight.json),
+  3. put your script's on-screen text on as the hook title (hooktext.py) where the campaign's hook_text is on,
+     from the script docs in its drafts folder (read by the session into <manifest dir>/scripts/<id>.txt),
+     and caption it (captions.py) unless the campaign's captions setting is off (overnight.json),
   4. upload "<raw name> - <first words said>_cut.mp4" (and/or "..._captions.mp4") to
      "UGC Deals - AI Cuts/<campaign path>/" (mirrors UGC Deals, minus the 1-Drafts folder),
   5. delete the local raw to keep the disk free.
@@ -21,7 +23,7 @@ import sys, os, re, json, time, html, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import batch, gdrive  # noqa: E402
+import batch, gdrive, hooktext  # noqa: E402
 
 E = html.escape
 
@@ -75,13 +77,14 @@ def report_html(rows, night, out_link):
     return '<html><body>' + '\n'.join(lines) + '</body></html>'
 
 
-HEADER = ['Date', 'Campaign', 'Raw', 'AI cut', 'Raw length', 'Cut length', 'Status', 'Note', 'With captions']
+HEADER = ['Date', 'Campaign', 'Raw', 'AI cut', 'Raw length', 'Cut length', 'Status', 'Note', 'With captions', 'Hook text']
 
 
-def caption_mode(cfg, campaign):
-    """'both', 'captions-only' or 'off' for a campaign path: the longest matching captions_by_folder prefix wins."""
-    best, mode = -1, cfg.get('captions', 'both')
-    for prefix, m in (cfg.get('captions_by_folder') or {}).items():
+def caption_mode(cfg, campaign, key='captions', default='both'):
+    """'both', 'captions-only' or 'off' for a campaign path: the longest matching captions_by_folder prefix wins.
+    With key='hook_text': 'on' or 'off' from hook_text / hook_text_by_folder."""
+    best, mode = -1, cfg.get(key, default)
+    for prefix, m in (cfg.get(key + '_by_folder') or {}).items():
         parts = [p for p in prefix.split('/') if p]
         if campaign[:len(parts)] == parts and len(parts) > best: best, mode = len(parts), m
     return mode
@@ -109,9 +112,9 @@ def sheet_row(r, night):
         if r.get('caption_issue'): notes.insert(0, 'Captions: ' + r['caption_issue'])
         status = 'Check' if notes else 'Done'
         note = '; '.join(notes[:3]) + (f' (+{len(notes) - 3} more)' if len(notes) > 3 else '')
-        return [night, r['campaign'], r['name'], link, mmss(r['raw_dur']), mmss(r['cut_dur']), status, note, cap]
+        return [night, r['campaign'], r['name'], link, mmss(r['raw_dur']), mmss(r['cut_dur']), status, note, cap, r.get('hook_cell', '')]
     if r['status'] == 'failed':
-        return [night, r['campaign'], r['name'], link, '', '', 'Failed', r['error'], cap]
+        return [night, r['campaign'], r['name'], link, '', '', 'Failed', r['error'], cap, '']
     return [night, r['campaign'], r['name'], '', '', '', 'Tomorrow', 'Not started: the night\'s time ran out. It goes first next night.', '']
 
 
@@ -145,6 +148,8 @@ def main():
             sys.exit(f'Drive not reachable, nothing was cut: {e}')
         print(f"Drive ok: {len(done)} cuts already uploaded; output folder {root.get('webViewLink', root['id'])}", flush=True)
 
+    sdir = opt.get('scripts') or os.path.join(os.path.dirname(os.path.abspath(args[0])), 'scripts')
+    docnames = {d['id']: d['name'] for d in man.get('scripts', [])}; parsed = {}
     rows, results = [], []
     for i, v in enumerate(vids, 1):
         row = dict(name=v['name'], campaign='/'.join(v['campaign']), src=v['id'])
@@ -155,7 +160,16 @@ def main():
             row.update(status='deferred'); rows.append(row)
             print(f"[{i}/{len(vids)}] {v['name']}: deferred (time budget used)", flush=True); continue
         mode = caption_mode(cfg, v['campaign'])
-        res = batch.process(f"https://drive.google.com/file/d/{v['id']}/view", OUT, True, captions=mode != 'off')
+        scripts, unread = None, []
+        if caption_mode(cfg, v['campaign'], 'hook_text', 'on') == 'on':
+            scripts = []
+            for did in v.get('script_docs', []):
+                if did not in parsed:
+                    p = os.path.join(sdir, did + '.txt')
+                    parsed[did] = hooktext.parse(hooktext.read_doc(p), docnames.get(did, did)) if os.path.exists(p) else None
+                if parsed[did] is None: unread.append(docnames.get(did, did))
+                else: scripts += parsed[did]
+        res = batch.process(f"https://drive.google.com/file/d/{v['id']}/view", OUT, True, captions=mode != 'off', scripts=scripts)
         results.append(res)
         if 'error' in res:
             row.update(status='failed', error=res['error']); rows.append(row)
@@ -168,6 +182,11 @@ def main():
                            caption_issue=caption_flag(res.get('caption_note', '')))
             else:
                 row['caption_issue'] = f"not made ({res.get('caption_error', 'unknown error')[:200]}); the plain cut is uploaded"
+        hk = res.get('hook')
+        if hk:
+            why = hk['why'] + (f" (not read: {', '.join(unread)})" if unread and not hk['text'] else '')
+            row['hook_cell'] = hk['text'] or f'none: {why}'
+            if hk['text'] and hk['why']: row['checks'].insert(0, 'Hook text: ' + hk['why'])
         if mode == 'captions-only' and res.get('out_captions'):     # only the captioned copy goes up
             row.update(upload_name=row.pop('upload_name_captions'), captions_only=True)
         if upload:

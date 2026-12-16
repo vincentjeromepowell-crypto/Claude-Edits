@@ -15,6 +15,11 @@ A video goes in the manifest when:
   - no part of its path is skipped (overnight.json "skip_folders", e.g. _Archive),
   - its name doesn't match "skip_names" (e.g. "reference": a finished reference edit, not a raw),
   - it was created on or after --since (default: overnight.json "start_date").
+
+Script docs (Google Docs, PDFs, Word or text files) in the same drafts folders go in the manifest's "scripts"
+list, whatever their date, and each video lists the ones in its folder or above it, down to the drafts folder,
+in "script_docs". The nightly session reads each one with the connector and saves its text as
+scripts/<id>.txt next to the manifest, for hook text (hooktext.py).
 """
 import sys, os, re, json
 
@@ -34,6 +39,10 @@ def records(paths):
             d = [dict(id=k, mimeType='application/vnd.google-apps.folder', **v) for k, v in d.items()]
         out += d
     return out
+
+
+DOC_TYPES = ('application/vnd.google-apps.document', 'application/pdf', 'text/plain', 'text/markdown',
+             'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
 
 
 def build(files, cfg, since):
@@ -68,8 +77,19 @@ def build(files, cfg, since):
         picked.append(dict(id=f['id'], name=f['title'], path='/'.join(parts),
                            campaign=parts[:i] + parts[i + 1:],          # mirror path in the output tree
                            created=f.get('createdTime', ''), size=int(f.get('fileSize') or 0)))
+    docs, seen_docs = [], set()
+    for f in files:
+        if f.get('mimeType') not in DOC_TYPES or f['id'] in seen_docs or f.get('trashed'): continue
+        seen_docs.add(f['id'])
+        parts = chain(f.get('parentId'))
+        if parts is None or not any(drafts.fullmatch(p.strip()) for p in parts) or any(p.lower() in skip_f for p in parts): continue
+        docs.append(dict(id=f['id'], name=f['title'], path='/'.join(parts), folder=parts, mimeType=f['mimeType']))
+    for v in picked:
+        vp = v['path'].split('/')
+        v['script_docs'] = [d['id'] for d in docs if vp[:len(d['folder'])] == d['folder']]
     picked.sort(key=lambda v: v['created'])
-    return picked, skipped
+    used = {i for v in picked for i in v['script_docs']}
+    return picked, skipped, [d for d in docs if d['id'] in used]
 
 
 def main():
@@ -77,13 +97,17 @@ def main():
     opt = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
     cfg = load_config()
     since = opt.get('since', cfg['start_date'])
-    picked, skipped = build(records(args[1:]), cfg, since)
-    json.dump(dict(since=since, videos=picked), open(args[0], 'w'), indent=1)
+    picked, skipped, docs = build(records(args[1:]), cfg, since)
+    json.dump(dict(since=since, videos=picked, scripts=docs), open(args[0], 'w'), indent=1)
     for v in picked:
         print(f"  + {v['path']}/{v['name']}  ({v['size'] / 1e6:.0f} MB, {v['created'][:10]})")
     why = {}
     for s in skipped: why[s['why']] = why.get(s['why'], 0) + 1
     print(f"{len(picked)} raws to cut since {since}; skipped " + (', '.join(f'{n} {w}' for w, n in why.items()) or 'none'))
+    sd = os.path.join(os.path.dirname(os.path.abspath(args[0])), 'scripts')
+    if docs:
+        print(f"{len(docs)} script docs to read (connector read_file_content), each saved as {sd}/<id>.txt:")
+        for d in docs: print(f"  {d['id']}  {d['path']}/{d['name']}")
 
 
 if __name__ == '__main__':

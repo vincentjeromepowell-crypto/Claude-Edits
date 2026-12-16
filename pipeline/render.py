@@ -99,7 +99,21 @@ vids = []
 for v in spec['videos']:
     p, sz = vid_reader(v); vids.append(dict(v=v, p=p, sz=sz, last=None))
 
-# ---------- direct path: nothing drawn on top except a caption track -> one ffmpeg pass, no Python frames ----------
+# ---------- a hook title alone is drawn once to a PNG, so the direct path below can still take it ----------
+TITLE_PNG = None
+if layers and all(z == 1 for _, _, z, _ in layers) and not spec['videos'] and not spec.get('aroll_color'):
+    canvas = np.zeros((H, W, 4), np.float32)
+    for _, _, _, (x, y, L) in layers:
+        h, w = L.shape[:2]; x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + w, W), min(y + h, H)
+        if x1 <= x0 or y1 <= y0: continue
+        Ls = L[y0 - y:y1 - y, x0 - x:x1 - x]; a = Ls[:, :, 3:4] / 255.0; c = canvas[y0:y1, x0:x1]; ca = c[:, :, 3:4] / 255.0
+        oa = a + ca * (1 - a)
+        c[:, :, :3] = np.where(oa > 0, (Ls[:, :, :3] * a + c[:, :, :3] * ca * (1 - a)) / np.maximum(oa, 1e-6), 0)
+        c[:, :, 3:4] = oa * 255
+    TITLE_PNG = OUT + '.title.png'; Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8), 'RGBA').save(TITLE_PNG)
+    layers = []
+
+# ---------- direct path: nothing drawn on top except a caption track / hook title -> one ffmpeg pass, no Python frames ----------
 segs = spec['segments']; src = spec['main']
 if not layers and not spec['videos'] and not spec.get('aroll_color'):
     cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
@@ -110,13 +124,17 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"   # 4 ms fades: no clicks at cuts
                   f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
         cat.append(f"[v{i}][a{i}]")
-    if spec.get('caption_track'):        # captions.py: pre-drawn caption images, each shown for exactly its frames
+    fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
+    fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', len(segs)     # frame n has pts n: overlays line up by frame
+    if spec.get('caption_track'):        # captions.py: pre-drawn caption images, one per video frame
         cmd += ['-framerate', '30', '-i', spec['caption_track']]
-        fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
-        fl.append(f"[vc]settb=1/30,setpts=N[vg];[{len(segs)}:v]format=rgba,settb=1/30,setpts=N[cap];"   # same frame grid: frame n gets caption image n
-                  f"[vg][cap]overlay=0:0:eof_action=pass:format=auto[v]")
-    else:
-        fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[v][a]")
+        fl.append(f"[{k}:v]format=rgba,settb=1/30,setpts=N[cap];[{cur}][cap]overlay=0:0:eof_action=pass:format=auto[v_c]")
+        cur, k = 'v_c', k + 1
+    if TITLE_PNG:                        # hook title, frames T['in']..T['out']
+        cmd += ['-i', TITLE_PNG]
+        fl.append(f"[{k}:v]format=rgba[ttl];[{cur}][ttl]overlay=0:0:enable='between(n,{T['in']},{T['out']})':format=auto[v_t]")
+        cur, k = 'v_t', k + 1
+    fl.append(f"[{cur}]null[v]")
     open(OUT + '.f.txt', 'w').write(';\n'.join(fl))
     cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
             '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',

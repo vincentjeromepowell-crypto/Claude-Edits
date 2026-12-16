@@ -191,6 +191,30 @@ python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + capt
 
 **Tested** on the Sideshift cut: 78 cues against the editor's 83, the same font, size and position, and frame-exact changes. Also on three UGC Deals raws: two moved down for a lower face (y = 1010 and 1144), and a black-screen voiceover was flagged "no face found".
 
+## Level 3: hook text from your script (automatic, per campaign)
+
+`hooktext.py` puts the on-screen text from Vincent's own script or brief on the cut. It never writes a hook itself.
+
+```
+python3 -I pipeline/hooktext.py SCRIPT.txt                                    # what a doc parses to
+python3 -I pipeline/hooktext.py SCRIPT.txt --video=output/<batch>/<video>      # which script a cut matches
+python3 -I pipeline/batch.py output/<batch> --scripts=a.txt,b.txt --captions ...
+```
+
+- **Script docs:** labeled lines, as the script skills save them (`script-skill-save-step.md`): `Hook:`, `On-screen text:`, `Script:`. The hook-matrix one-liner `Hook: … | On-screen text: … | [action]` works too, and so do common brief labels (Text overlay, Text hook, OST, Overlay). A label can have its value on the next line. `none` means no text.
+- **Matching:** the cut's opening words (the kept transcript) against each script's spoken hook. Numbers are spelled out on both sides, so "$200" in the script matches "two hundred dollars" said. A match needs 60% of the hook's words, in order, at the very start; the best match wins, and the rest of the script breaks ties.
+- **On screen:** the text word for word in the Sideshift title style (TikTok Sans opsz 12 / wght 540, 64 px, 4 px outline, baselines 275 and 344, about 20 characters a row). Emoji go after the last row, as in the reference (the Noto set). Rows are split evenly, counting the emoji, so "Side Hustles that pay $200/hr 💰" splits as the editor did: "Side Hustles that / pay $200/hr 💰". A three-row text is flagged, because it may reach the top of the head.
+- **How long:** from the first frame until the spoken hook ends. If a cut comes within 1 s after that, it holds until the cut. Minimum 1.5 s.
+- **Rendering:** the title is drawn once as a PNG and overlaid in the same single encode as the cut (and the caption track), so it adds no render time. It's on both the clean and the captioned copy.
+- **Recut:** `batch.py --recut` matches again from the stored scripts (`hook.json`).
+
+**Tested:**
+- The Sideshift raw with the editor's title as the script matched at 1.00, over a decoy with the same opening words, and rendered with the same two rows and emoji. All 78 caption changes are still frame-exact.
+- On three UGC Deals raws through the overnight runner:
+  - Vugola's CTA matched its script and got the text;
+  - a Simply Wise raw that opens "Watch this." matched nothing;
+  - Chisel (hook text off) got none.
+
 ## Overnight runner
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
