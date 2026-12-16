@@ -165,6 +165,40 @@ def tighten(rs, re_, open_s, open_e):
                     g1 / 100 + P_TAIL if open_e or g1 / 100 < re_ else min(g1 / 100, re_)))
     return out
 
+# ---- hidden restarts ----------------------------------------------------------------------------------
+# A line restarted with no real pause ("so I'm gonna give you... so I'm gonna give you a step-by-step guide")
+# is often heard as ONE copy: the transcriber stretches a word ("give", 58.36-59.54) over the pause between
+# the two tries, so clean_line never sees the repeat. Tell-tale: a pause that tighten() cut out falls inside
+# one word. Only then, each piece of that line is transcribed on its own, and an earlier piece whose words
+# (or whose last words) the next piece starts over with is dropped (last take wins).
+_model = None
+def _hear(s, e, lo, hi):
+    global _model
+    if _model is None:
+        from faster_whisper import WhisperModel
+        _model = WhisperModel('small', device='cpu', compute_type='int8')
+    s, e = max(lo, s - 0.15), min(hi, e + 0.15)   # a bare 0.7 s piece is misheard; pad into silence, never into a neighbour
+    x = a[int(s * sr):int(e * sr)] / 32768.0
+    if sr != 16000: x = np.interp(np.arange(0, len(x), sr / 16000), np.arange(len(x)), x)
+    sg, _ = _model.transcribe(x.astype(np.float32), language='en', word_timestamps=True, vad_filter=False,
+                              condition_on_previous_text=False)
+    return [(t, s + w.start, s + w.end) for g in sg for w in g.words for t in norm(w.word).split()]   # "gonna" = "going" "to"
+def hidden_restarts(it, pieces):
+    if len(pieces) < 2: return pieces, []
+    gaps = [(p[1], q[0]) for p, q in zip(pieces, pieces[1:])]
+    if not any(w['s'] < g0 and w['e'] > g1 for g0, g1 in gaps for w in it['words']): return pieces, []
+    bnd = [0.0] + [(p[1] + q[0]) / 2 for p, q in zip(pieces, pieces[1:])] + [1e9]
+    heard = [_hear(s, e, bnd[i], bnd[i + 1]) for i, (s, e) in enumerate(pieces)]
+    out, notes = list(pieces), []
+    for i in range(len(pieces) - 1):
+        A, B = [w[0] for w in heard[i]], [w[0] for w in heard[i + 1]]
+        for L in range(min(len(A), len(B), 10), 1, -1):          # longest tail of piece i that piece i+1 opens with
+            if all(wsim(x, y) for x, y in zip(A[-L:], B[:L])) and sum(x == y for x, y in zip(A[-L:], B[:L])) * 4 >= L * 3:
+                notes.append(f'cut hidden restart "{" ".join(A[-L:])}"')
+                out[i] = None if L == len(A) else (pieces[i][0], heard[i][-L][1] - 0.02)
+                break
+    return [p for p in out if p], notes
+
 segs = []; dropped_bits = 0.0
 for it in items:
     if not it['keep']: continue
@@ -172,6 +206,7 @@ for it in items:
     pieces = [p for rs, re_ in rng for p in tighten(rs, re_, abs(rs - it['s']) < 1e-6, abs(re_ - it['e']) < 1e-6)]
     if not pieces:                                   # nothing in the line sounds like sustained speech: a noise the
         it.update(keep=False, why=f'no real speech (noise heard as "{it["text"]}")'); continue   # transcriber made words for
+    if 'no-hidden' not in sys.argv: pieces, more = hidden_restarts(it, pieces); notes += more
     if notes: it['why'] = '; '.join(notes)
     for rs, re_ in pieces:
         s = round(max(0, rs) * FPS) / FPS; e = round(re_ * FPS) / FPS
