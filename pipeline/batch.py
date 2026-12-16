@@ -73,11 +73,15 @@ def add_captions(res, fast):
     return res
 
 
-def recut(res, fast):
-    """Re-run only the cut and render (after a rule change), reusing the stored download and transcript."""
+def recut(res, fast, scripts=None):
+    """Re-run only the cut and render (after a rule change), reusing the stored download and transcript.
+    scripts: script docs given on this run; they replace the stored ones (hook.json), so --recut --scripts
+    adds hook text to a video first cut without it."""
     d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f); log = P('log.txt'); t0 = time.time()
     run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), res['raw']], log)
-    if os.path.exists(P('hook.json')):    # the cut changed: match the hook text again
+    if scripts is not None:               # scripts given on this run win over the stored ones
+        res['hook'] = hooktext.apply(d, scripts)
+    elif os.path.exists(P('hook.json')):  # the cut changed: match the hook text again
         res['hook'] = hooktext.apply(d, json.load(open(P('hook.json')))['scripts'])
     run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
     spec = json.load(open(P('cut.json')))
@@ -114,7 +118,7 @@ def _process(src, OUT, fast, redo=False, scripts=None):
                     and json.load(open(os.path.join(OUT, d, 'result.json'))).get('source') == src]
             if done:
                 r = json.load(open(os.path.join(OUT, done[0], 'result.json')))
-                return recut(r, fast) if redo else r
+                return recut(r, fast, scripts) if redo else r
             raw = download(fid, os.path.join(OUT, '_downloads'))
         else:
             raw = os.path.abspath(src)
@@ -125,7 +129,7 @@ def _process(src, OUT, fast, redo=False, scripts=None):
         os.makedirs(d, exist_ok=True)
         if os.path.exists(res_path):
             r = json.load(open(res_path))
-            return recut(r, fast) if redo else r
+            return recut(r, fast, scripts) if redo else r
         if fid:
             os.replace(raw, os.path.join(d, os.path.basename(raw))); raw = os.path.join(d, os.path.basename(raw))
         log = os.path.join(d, 'log.txt'); P = lambda f: os.path.join(d, f)

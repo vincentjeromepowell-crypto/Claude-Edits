@@ -211,7 +211,7 @@ python3 -I pipeline/batch.py output/<batch> --scripts=a.txt,b.txt --captions ...
 - **On screen:** the text word for word in the Sideshift title style (TikTok Sans opsz 12 / wght 540, 64 px, 4 px outline, baselines 275 and 344, about 20 characters a row). Emoji go after the last row, as in the reference (the Noto set). Rows are split evenly, counting the emoji, so "Side Hustles that pay $200/hr 💰" splits as the editor did: "Side Hustles that / pay $200/hr 💰". A three-row text is flagged, because it may reach the top of the head.
 - **How long:** from the first frame until the spoken hook ends. If a cut comes within 1 s after that, it holds until the cut. Minimum 1.5 s.
 - **Rendering:** the title is drawn once as a PNG and overlaid in the same single encode as the cut (and the caption track), so it adds no render time. It's on both the clean and the captioned copy.
-- **Recut:** `batch.py --recut` matches again from the stored scripts (`hook.json`).
+- **Recut:** `batch.py --recut` matches again from the stored scripts (`hook.json`); with `--scripts`, the scripts given replace the stored ones, so a video first cut without hook text gets it on a recut (before this fix the scripts were silently ignored).
 
 **Tested:**
 - The Sideshift raw with the editor's title as the script matched at 1.00, over a decoy with the same opening words, and rendered with the same two rows and emoji. All 78 caption changes are still frame-exact.
