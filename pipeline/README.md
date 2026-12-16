@@ -237,7 +237,7 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Recut:** `batch.py --recut` places the stored plan (`overlays.json`) again on the new cut.
 - **Captions:** re-rendered at the stored caption height, because the overlays would confuse the face check.
 
-**Tested** on IMG_7054 (Vugola / SideShift): 12 overlays (6 images, 6 recordings), all placed on their words; frames checked at each one.
+**Tested** on IMG_7054 (Vugola / SideShift): 15 overlays (7 images, 8 recordings; one recording used twice, from 3 s and from 36.5 s, to skip the wait), all placed on their words; frames checked at each one.
 
 ## Overnight runner
 
