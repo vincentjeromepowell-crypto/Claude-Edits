@@ -14,6 +14,13 @@ order don't matter). Its on-screen text, word for word, is drawn in the measured
 (TikTok Sans 64 px, two lines from y = 275, emoji after the last line) until the end of the spoken hook.
 No match, no script doc, or "On-screen text: none": no hook text.
 
+Styled rows (to copy a reference's look): split rows with " / " and start a row with {tags}:
+    On-screen text: {big}You're gonna make / {big green}$90/hr / {small}(EASY EDITION)
+    Hook text until: one to two hours a day          (or a time: 16s)
+Tags: big (74 px), small (39 px), size=N, and a colour (green red yellow white black or #RRGGBB).
+The words stay the script's, word for word; the tags only set the look. "until" holds the text on screen
+until those words have been said (default: the end of the spoken hook).
+
   python3 -I pipeline/hooktext.py SCRIPT.txt [SCRIPT.txt ...]                  # show what a doc parses to
   python3 -I pipeline/hooktext.py SCRIPT.txt ... --video=output/<batch>/<video> # match a cut, don't render
 """
@@ -31,6 +38,11 @@ MIN_FRAMES = 45                           # on screen at least 1.5 s
 TEXT_LABEL = r'on[\s-]*screen(?:\s*text)?|text\s*(?:overlay|hook|on\s*screen)|overlay(?:\s*text)?|ost|title\s*card'
 HOOK_LABEL = r'(?:spoken\s*|verbal\s*|vo\s*)?hook(?:\s*line)?(?:\s*\(spoken\))?|vo'
 SCRIPT_LABEL = r'script|body|full\s*script'
+UNTIL = re.compile(r'^\s*(?:[-*•]\s*)?\**\s*(?:on[\s-]*screen\s*text|hook\s*text|text|overlay)?\s*(?:hold|holds|stays?\s*(?:up|on)?)?\s*until\s*\**\s*[:：]\s*(.*)$', re.I)
+SIZES = dict(big=74, small=39)                         # measured on the $90/hr reference (75 / 73 / 39 px)
+COLORS = dict(green='#66F70F', red='#FF3B30', yellow='#FFE600', white='#FFFFFF', black='#000000')
+ROW_SPLIT = re.compile(r'\s+/\s+')
+TAGS = re.compile(r'^\{([^}]*)\}\s*')
 LINE = re.compile(r'^\s*(?:#+\s*)?(?:\d+[.)]\s*)?(?:[-*•]\s*)?\**\s*(' + TEXT_LABEL + '|' + HOOK_LABEL + '|' + SCRIPT_LABEL
                   + r')\s*\**\s*(?:\d+\s*)?[:：–-]\s*\**\s*(.*)$', re.I)
 NONE = {'', 'none', 'n/a', 'na', '-', '—', 'no', 'no text', 'none (trybe default)'}
@@ -61,6 +73,10 @@ def parse(text, doc=''):
     items, cur, field = [], None, None
     lines = text.replace('\r', '').split('\n')
     for i, line in enumerate(lines):
+        u = UNTIL.match(line)
+        if u:
+            if cur is not None: cur['until'] = clean(u.group(1))
+            continue
         for part in (line.split('|') if '|' in line else [line]):
             m = LINE.match(part)
             if not m:
@@ -72,7 +88,7 @@ def parse(text, doc=''):
             kind = 'text' if re.fullmatch(TEXT_LABEL, label, re.I) else 'hook' if re.fullmatch(HOOK_LABEL, label, re.I) else 'script'
             if cur is None or (kind == 'hook' and cur['hook']) or (kind == 'text' and cur['text'] is not None) \
                     or (kind == 'script' and cur['script']):          # each label once per script; a repeat starts the next
-                cur = dict(hook='', text=None, script='', doc=doc); items.append(cur)
+                cur = dict(hook='', text=None, script='', doc=doc, until=''); items.append(cur)
             if kind == 'text': cur['text'] = '' if val.lower() in NONE else val
             elif kind == 'hook': cur['hook'] = val
             else: cur['script'] = (cur['script'] + ' ' + val).strip()
@@ -82,8 +98,71 @@ def parse(text, doc=''):
         spoken = it['hook'] or first_sentence(it['script'])
         if len(words(spoken)) < 3: continue
         out.append(dict(hook=spoken, text=it['text'] or '', script=it['script'], doc=it['doc'],
-                        has_text_line=it['text'] is not None))
+                        has_text_line=it['text'] is not None, until=it.get('until', '')))
     return out
+
+
+def plain(text):
+    """The on-screen words without style tags or row breaks."""
+    return ' '.join(TAGS.sub('', r) for r in ROW_SPLIT.split(text.strip()))
+
+
+def styled(text):
+    return bool(ROW_SPLIT.search(text.strip()) or TAGS.match(text.strip()))
+
+
+def styled_rows(text):
+    """[(row text, {size, fill})] from 'tags + row / tags + row'."""
+    rows = []
+    for r in ROW_SPLIT.split(text.strip()):
+        st = dict(size=STYLE['size'], fill='#FFFFFF')
+        m = TAGS.match(r)
+        if m:
+            r = r[m.end():]
+            for t in re.split(r'[\s,]+', m.group(1).strip().lower()):
+                if t in SIZES: st['size'] = SIZES[t]
+                elif t.startswith('size='): st['size'] = int(t[5:])
+                elif t in COLORS: st['fill'] = COLORS[t]
+                elif re.fullmatch(r'#[0-9a-f]{6}', t): st['fill'] = t.upper()
+        if r.strip(): rows.append((r.strip(), st))
+    return rows
+
+
+def styled_title(text, f_in, f_out):
+    """Title spec with a size and colour per row, rows stacked from the reference's spacing:
+    baseline gap = descent of the row above + a gap + cap height of this row (a smaller row gets more air)."""
+    T = dict(STYLE, lines=[], **{'in': f_in, 'out': f_out})
+    base, prev = None, None
+    for t, st in styled_rows(text):
+        z = st['size']
+        if prev is None: base = TOP + round(0.16 * (z - STYLE['size']))     # 64 px → 275, 74 px → 285 (reference)
+        else:
+            gap = 0.08 * prev + (0.22 * prev if z < 0.7 * prev else 0)
+            base = round(base + 0.27 * prev + gap + 0.72 * z)
+        line = dict(text=t, cx=540, baseline=base, size=z, fill=st['fill'], stroke=max(2, round(STYLE['stroke'] * z / 64)))
+        if z < 0.7 * STYLE['size']: line['axes'] = [12, 100, 450, 0]
+        T['lines'].append(line); prev = z
+    return T
+
+
+def until_end(cw, after, until):
+    """Output time (s) the text comes off for an 'until' value: '16s' / '16', or words said after the hook."""
+    m = re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*s?(?:ec(?:onds?)?)?\s*', until)
+    if m: return float(m.group(1)), None
+    want = words(until)
+    if not want: return None, 'empty "until"'
+    flat, owner = [], []
+    for i, w in enumerate(cw[after + 1:], after + 1):
+        ws = words(w['w']); flat += ws; owner += [i] * len(ws)
+    best = (0, None)
+    for j in range(len(flat)):
+        sm = difflib.SequenceMatcher(None, want, flat[j:j + len(want) + 3], autojunk=False)
+        bl = [b for b in sm.get_matching_blocks() if b.size]
+        sc = sum(b.size for b in bl) / len(want)
+        if bl and bl[0].a == 0 and bl[0].b == 0 and sc > best[0]: best = (sc, owner[j + bl[-1].b + bl[-1].size - 1])
+        if best[0] == 1: break
+    if best[0] < 0.6: return None, f'"until" words not found: {until}'
+    return cw[best[1]]['e'], None
 
 
 def first_sentence(s):
@@ -184,14 +263,17 @@ def apply(d, scripts):
             if not s['text']:
                 info['why'] = 'script has no on-screen text' if not s['has_text_line'] else 'script says none'
             else:
-                end = cw[last]['e']
+                end, why = cw[last]['e'], ''
+                if s.get('until'):
+                    e2, why = until_end(cw, last, s['until'])
+                    if e2: end = max(end, e2)
                 seg = next((g for g in spec['segments'] if g['out_t'] <= end < g['out_t'] + g['dur']), None)
                 if seg and seg['out_t'] + seg['dur'] - end <= 1.0: end = seg['out_t'] + seg['dur']   # leave on a cut
                 else: end += 0.3
                 f_out = min(spec['frames'] - 1, max(MIN_FRAMES, round(end * FPS)) - 1)
-                spec['title'] = title(s['text'], 0, f_out)
-                info['text'] = s['text']
-                if len(spec['title']['lines']) > 2: info['why'] = 'three lines: may reach the top of the head'
+                spec['title'] = styled_title(s['text'], 0, f_out) if styled(s['text']) else title(s['text'], 0, f_out)
+                info['text'] = plain(s['text']); info['until_s'] = round((f_out + 1) / FPS, 2); info['why'] = why
+                if len(spec['title']['lines']) > 2 and not styled(s['text']): info['why'] = 'three lines: may reach the top of the head'
     json.dump(spec, open(P('cut.json'), 'w'))
     json.dump(dict(info, scripts=scripts), open(P('hook.json'), 'w'), indent=1)
     return info

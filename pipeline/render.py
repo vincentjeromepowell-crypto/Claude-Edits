@@ -12,7 +12,7 @@ W, H, FPS = 1080, 1920, 30
 N = spec['frames']
 
 # ---------- text rendering (same routine the font fit used) ----------
-def text_layer(text, font, size, track, stroke, cx, baseline, axes=None):
+def text_layer(text, font, size, track, stroke, cx, baseline, axes=None, fill='white'):
     f = ImageFont.truetype(font, size)
     if axes: f.set_variation_by_axes(axes)
     tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
@@ -23,7 +23,7 @@ def text_layer(text, font, size, track, stroke, cx, baseline, axes=None):
         x = cx - tw / 2
         for ch, w in zip(text, ws):
             if p == 0: d.text((x, baseline), ch, font=f, fill='black', stroke_width=stroke, stroke_fill='black', anchor='ls')
-            else: d.text((x, baseline), ch, font=f, fill='white', anchor='ls')
+            else: d.text((x, baseline), ch, font=f, fill=fill, anchor='ls')
             x += w + track
     return np.asarray(im)
 
@@ -68,7 +68,8 @@ def image_layer(path, x, y, w, h):
 layers = []  # (first_frame, last_frame, z, layer or callable)
 T = spec['title']
 for ln in T['lines']:
-    layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], T['size'], T['track'], T['stroke'], ln['cx'], ln['baseline'] + T.get('dy', 0), T.get('axes')))))
+    layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], ln.get('size', T['size']), T['track'], ln.get('stroke', T['stroke']),
+                                                               ln['cx'], ln['baseline'] + T.get('dy', 0), ln.get('axes', T.get('axes')), ln.get('fill', 'white')))))
 if T.get('emoji'):
     e = T['emoji']; layers.append((T['in'], T['out'], 1, emoji_layer(e['char'], e['box'], e['stroke'])))
 C = spec['captions']

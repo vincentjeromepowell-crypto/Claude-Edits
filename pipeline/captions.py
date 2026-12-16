@@ -179,10 +179,13 @@ def cues(words, frames, f):
 
 # ---------------- placement: under the face ----------------
 def face_bottom(video, frames):
-    """Lowest face-box bottom (px, 1080x1920 frame) over a few frames of the cut; None if no face is found."""
+    """Where the chin sits low (px, 1080x1920 frame): the 90th percentile of the face-box bottom, sampled every ~2 s
+    across the cut. Not the median: a take where the face sits lower for part of the video (IMG_7054: chin at ~950 for
+    the first half, ~840 after) would put the captions on the chin for that part. None if no face is found."""
     det = cv2.FaceDetectorYN.create(FACE_MODEL, '', (W, H), 0.7)
     bottoms = []
-    for k in np.linspace(0.1, 0.9, 7):
+    n = int(min(40, max(7, frames / FPS / 2)))
+    for k in np.linspace(0.02, 0.98, n):
         t = k * frames / FPS
         p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.2f}', '-i', video, '-frames:v', '1', '-vf', f'scale={W}:{H}',
                             '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True)
@@ -191,7 +194,7 @@ def face_bottom(video, frames):
         if faces is not None and len(faces):
             x, y, w, h = max(faces, key=lambda r: r[2] * r[3])[:4]
             bottoms.append(y + h)
-    return float(np.median(bottoms)) if bottoms else None
+    return float(np.percentile(bottoms, 90)) if bottoms else None
 
 
 def place(video, frames):
