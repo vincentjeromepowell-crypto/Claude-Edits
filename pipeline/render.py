@@ -127,6 +127,19 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         cat.append(f"[v{i}][a{i}]")
     fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
     fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', len(segs)     # frame n has pts n: overlays line up by frame
+    for i, o in enumerate(spec.get('overlays', [])):   # overlays.py: screenshots / recordings / logos, under captions and title
+        crop = ''
+        if o.get('crop'):
+            cx, cy, cw, ch = o['crop']; crop = f'crop=iw*{cw}:ih*{ch}:iw*{cx}:ih*{cy},'
+        if o['video']:
+            cmd += ['-ss', f"{o['start']:.3f}", '-i', o['src']]
+            pre = f"setpts=(PTS-STARTPTS)/{o['speed']},fps=30,{crop}scale={o['w']}:{o['h']}:flags=lanczos,format=rgba,tpad=start={o['in']}"   # padded, not re-timed: a pts offset made overlay's frame count skip ~80 frames
+        else:
+            cmd += ['-i', o['src']]
+            pre = f"{crop}scale={o['w']}:{o['h']}:flags=lanczos,format=rgba"
+        fl.append(f"[{k}:v]{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
+                  f":eof_action=repeat:format=auto[v_o{i}]")
+        cur, k = f'v_o{i}', k + 1
     if spec.get('caption_track'):        # captions.py: pre-drawn caption images, one per video frame
         cmd += ['-framerate', '30', '-i', spec['caption_track']]
         fl.append(f"[{k}:v]format=rgba,settb=1/30,setpts=N[cap];[{cur}][cap]overlay=0:0:eof_action=pass:format=auto[v_c]")

@@ -1,0 +1,152 @@
+"""Overlays (level 4): screenshots, screen recordings and logos placed on the cut at the words they go with.
+
+A plan says, for each overlay, the words said when it appears and the file to show:
+
+    {"assets": "/path/to/folder",              # optional: where relative file names are looked up
+     "overlays": [
+       {"at": "payouts just like this", "src": "payouts.png"},
+       {"at": "App Store", "src": "appstore_logo.jpg", "slot": "logo"},
+       {"at": "upload your video", "src": "vug_selecting.mp4", "start": 5, "speed": 4,
+        "until": "captions added"}
+     ]}
+
+- at:     words said when it comes on (matched in the cut's own transcript, in order: a repeated phrase takes the next one).
+- until:  words whose end takes it off. Default: the end of the `at` words + 0.4 s, at least 1.5 s on screen,
+          and never past the next overlay in the same slot.
+- slot:   card (phone screenshot, top-left), wide (a less tall card, top-left), logo (square, right of the head).
+          Default: logo for a small square image, wide for anything wider than 3:4, else card.
+- start / speed: for a recording, where to start in it (s) and how fast to play it. A recording shorter than
+          its time on screen holds its last frame.
+- crop:   [x, y, w, h] as fractions of the source, to cut away a keyboard or a status bar.
+
+The layout is measured from the @jackiesdiary7 "$90/hr" reel (1080x1920): phone card 338 px wide at (90, 215),
+at most 740 tall; wide card 410 px wide at (41, 293); logo 205 px square at (760, 410). Square corners, no shadow.
+Overlays sit under the captions and the hook text.
+
+  python3 -I pipeline/overlays.py output/<batch>/<video> plan.json [--dry]   # place, then re-render the cut (+ captioned copy)
+"""
+import sys, os, json, subprocess, difflib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from hooktext import words  # noqa: E402
+
+FPS = 30
+SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
+             wide=dict(x=41, y=293, w=410, maxh=600),
+             logo=dict(x=760, y=410, w=205, maxh=205))
+TAIL, MIN_ON = 0.4, 1.5
+
+
+def source_size(path):
+    """Width and height as displayed (rotation applied): decode one frame."""
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'],
+                       capture_output=True)
+    import cv2, numpy as np
+    im = cv2.imdecode(np.frombuffer(p.stdout, np.uint8), cv2.IMREAD_UNCHANGED)
+    return im.shape[1], im.shape[0]
+
+
+def is_video(path):
+    return os.path.splitext(path)[1].lower() in ('.mov', '.mp4', '.m4v', '.webm')
+
+
+def cut_words(d):
+    """Words of the finished cut with times: its own transcript if captions were made, else the raw's mapped onto the cut."""
+    p = os.path.join(d, 'caption_words.json')
+    if os.path.exists(p):
+        w = json.load(open(p))
+        return w if isinstance(w, list) else w['words']
+    from captions import kept_words
+    return kept_words(json.load(open(os.path.join(d, 'chunks.json'))), json.load(open(os.path.join(d, 'cut.json'))))
+
+
+def find(cw, phrase, frm):
+    """(first word index, last word index) of phrase in cw at or after word frm, or None."""
+    want = words(phrase)
+    flat, owner = [], []
+    for i in range(frm, len(cw)):
+        ws = words(cw[i]['w']); flat += ws; owner += [i] * len(ws)
+    for j in range(len(flat)):
+        sm = difflib.SequenceMatcher(None, want, flat[j:j + len(want) + 2], autojunk=False)
+        bl = [b for b in sm.get_matching_blocks() if b.size]
+        if bl and bl[0].a == 0 and bl[0].b == 0 and sum(b.size for b in bl) / len(want) >= 0.75:
+            return owner[j], owner[j + bl[-1].b + bl[-1].size - 1]
+    return None
+
+
+def place(d, plan):
+    """Resolve the plan against the cut in folder d. Returns (overlays for the render spec, report rows)."""
+    spec = json.load(open(os.path.join(d, 'cut.json')))
+    frames = spec['frames']; cw = cut_words(d)
+    base = plan.get('assets', '')
+    items, rows, pos = [], [], 0
+    for o in plan['overlays']:
+        src = o['src'] if os.path.isabs(o['src']) else os.path.join(base, o['src'])
+        row = dict(at=o['at'], src=o['src'])
+        if not os.path.exists(src):
+            rows.append(dict(row, problem='file not found')); continue
+        hit = find(cw, o['at'], pos)
+        if hit is None:
+            hit = find(cw, o['at'], 0)               # said earlier than the plan's order: still place it
+        if hit is None:
+            rows.append(dict(row, problem='words not said in the cut')); continue
+        a, b = hit; pos = a
+        t0 = max(0.0, cw[a]['s'] - 0.1)
+        t1 = cw[b]['e'] + TAIL
+        if o.get('until'):
+            u = find(cw, o['until'], a)
+            if u: t1 = cw[u[1]]['e'] + 0.2
+            else: row['problem'] = '"until" words not found; default length used'
+        t1 = max(t1, t0 + MIN_ON)
+        w, h = source_size(src)
+        if o.get('crop'):
+            cx, cy, cwf, chf = o['crop']; w, h = round(w * cwf), round(h * chf)
+        slot = o.get('slot') or ('logo' if (not is_video(src) and abs(w - h) < 0.1 * w and w <= 800) else
+                                 'wide' if w / h > 0.75 else 'card')
+        S = SLOTS[slot]
+        ow = S['w']; oh = round(ow * h / w)
+        if oh > S['maxh']: oh = S['maxh']; ow = round(oh * w / h)
+        ow += ow % 2; oh += oh % 2
+        items.append(dict(src=os.path.abspath(src), video=is_video(src), slot=slot, x=S['x'], y=S['y'], w=ow, h=oh,
+                          crop=o.get('crop'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
+                          **{'in': round(t0 * FPS), 'out': min(frames - 1, round(t1 * FPS))}))
+        rows.append(dict(row, slot=slot, on=round(t0, 2), off=round(t1, 2), said=' '.join(x['w'] for x in cw[a:b + 1]),
+                         **({'problem': row['problem']} if 'problem' in row else {})))
+    # never past the next overlay in the same slot
+    for i, it in enumerate(items):
+        nxt = [j['in'] for j in items[i + 1:] if j['slot'] == it['slot'] and j['in'] > it['in']]
+        if nxt and it['out'] >= min(nxt): it['out'] = min(nxt) - 1
+    for r, it in zip([r for r in rows if 'slot' in r], items):
+        r['off'] = round((it['out'] + 1) / FPS, 2)
+    return items, rows
+
+
+def apply(d, plan):
+    """Put the plan's overlays into cut.json (before rendering) and store the plan, so a recut places them again."""
+    items, rows = place(d, plan)
+    P = lambda f: os.path.join(d, f)
+    spec = json.load(open(P('cut.json'))); spec['overlays'] = items
+    json.dump(spec, open(P('cut.json'), 'w'))
+    json.dump(dict(plan=plan, placed=rows), open(P('overlays.json'), 'w'), indent=1)
+    return rows
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    d, plan = os.path.abspath(args[0]), json.load(open(args[1]))
+    rows = apply(d, plan)
+    for r in rows:
+        print(f"{r.get('on', '-'):>6} → {r.get('off', '-'):<6} {r.get('slot', ''):5} {r['src']:<34} \"{r['at']}\""
+              + (f"  ⚑ {r['problem']}" if r.get('problem') else ''))
+    if '--dry' in sys.argv: return
+    res = json.load(open(os.path.join(d, 'result.json')))
+    subprocess.run([sys.executable, '-I', os.path.join(HERE, 'render.py'), os.path.join(d, 'cut.json'), res['out'], '--fast'], check=True)
+    cap = os.path.join(d, 'captions.json')
+    if os.path.exists(cap):       # same caption line as before: the overlays would confuse the face check
+        subprocess.run([sys.executable, '-I', os.path.join(HERE, 'captions.py'), d, '--fast',
+                        f"--baseline={json.load(open(cap))['baseline']}"], check=True)
+
+
+if __name__ == '__main__':
+    main()

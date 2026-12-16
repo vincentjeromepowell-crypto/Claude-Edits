@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PY = [sys.executable, '-I']
 sys.path.insert(0, HERE)
 import hooktext
+import overlays
 
 
 def drive_id(s):
@@ -83,6 +84,9 @@ def recut(res, fast, scripts=None):
         res['hook'] = hooktext.apply(d, scripts)
     elif os.path.exists(P('hook.json')):  # the cut changed: match the hook text again
         res['hook'] = hooktext.apply(d, json.load(open(P('hook.json')))['scripts'])
+    if os.path.exists(P('overlays.json')):  # the cut changed: place the overlays again, from the raw's words
+        if os.path.exists(P('caption_words.json')): os.remove(P('caption_words.json'))   # stale: the cut changed
+        res['overlays'] = overlays.apply(d, json.load(open(P('overlays.json')))['plan'])
     run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
     spec = json.load(open(P('cut.json')))
     res.update(cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),

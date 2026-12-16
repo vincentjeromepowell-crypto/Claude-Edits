@@ -120,11 +120,14 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 - **Write it down.** Note the change in the best-take rules section of `pipeline/README.md`.
 - **Style call, not a mistake.** Some differences are taste: the human editor kept "So, like, save this video" and the rules drop it. Ask Vincent which he wants before changing anything.
 
+## Overlays (level 4, built)
+
+Screenshots, screen recordings and logos placed at the words they go with, in the reference reel's layout: `pipeline/overlays.py <video dir> plan.json`.
+- Write the plan from the files he gives you: look at every file first (frames of each recording) and pair it with the line it shows. Never guess from file names.
+- Run `--dry` first and read where each one lands, then render and look at a frame of each overlay.
+- Details: `pipeline/README.md`, "Level 4".
+
 ## Not built yet
 
-Image/video overlays, zooms and punch-ins (low priority: his videos don't use them), SFX, text animations and a B-roll index are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
-
-- `pipeline/render.py` can already draw titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
-- What's missing is generating those specs automatically.
-
-If asked for these, say they're the next levels and offer to build them, rather than faking them in a level-1 run.
+Zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
+If asked for these, say they're the next levels and offer to build them, rather than faking them.
