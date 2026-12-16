@@ -20,6 +20,8 @@ import sys, os, re, json, html, time, subprocess, argparse, concurrent.futures a
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = [sys.executable, '-I']
+sys.path.insert(0, HERE)
+import hooktext
 
 
 def drive_id(s):
@@ -75,6 +77,8 @@ def recut(res, fast):
     """Re-run only the cut and render (after a rule change), reusing the stored download and transcript."""
     d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f); log = P('log.txt'); t0 = time.time()
     run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), res['raw']], log)
+    if os.path.exists(P('hook.json')):    # the cut changed: match the hook text again
+        res['hook'] = hooktext.apply(d, json.load(open(P('hook.json')))['scripts'])
     run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
     spec = json.load(open(P('cut.json')))
     res.update(cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
@@ -87,8 +91,9 @@ def recut(res, fast):
     return res
 
 
-def process(src, OUT, fast, redo=False, captions=False):
-    r = _process(src, OUT, fast, redo)
+def process(src, OUT, fast, redo=False, captions=False, scripts=None):
+    """scripts: parsed script docs (hooktext.parse) for hook text, or None for no hook text."""
+    r = _process(src, OUT, fast, redo, scripts)
     if captions and 'error' not in r and not r.get('out_captions'):
         try:
             r = add_captions(r, fast)
@@ -97,7 +102,7 @@ def process(src, OUT, fast, redo=False, captions=False):
     return r
 
 
-def _process(src, OUT, fast, redo=False):
+def _process(src, OUT, fast, redo=False, scripts=None):
     t0 = time.time()
     fid = None if os.path.exists(src) else drive_id(src)
     if fid is None and not os.path.exists(src):
@@ -129,6 +134,7 @@ def _process(src, OUT, fast, redo=False):
         run(PY + [os.path.join(HERE, 'transcribe_chunks.py'), P('audio.wav'), P('chunks.json')], log)
         t2 = time.time()
         run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), raw], log)
+        hook = hooktext.apply(d, scripts) if scripts is not None else None    # your script's on-screen text, before the one render
         out = P(f'{name}_cut.mp4')
         run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), out] + (['--fast'] if fast else []), log)
         t3 = time.time()
@@ -137,7 +143,7 @@ def _process(src, OUT, fast, redo=False):
         spec = json.load(open(P('cut.json')))
         res = dict(source=src, name=name, raw=raw, out=out, raw_dur=raw_dur,
                    cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
-                   lines=json.load(open(P('cut_report.json'))),
+                   lines=json.load(open(P('cut_report.json'))), hook=hook,
                    secs=dict(prep=round(t1 - t0, 1), transcribe=round(t2 - t1, 1), cut_render=round(t3 - t2, 1)))
         json.dump(res, open(res_path, 'w'), indent=1)
         return res
@@ -168,6 +174,9 @@ def review(results, OUT):
         caps = ''
         if r.get('out_captions'):
             caps = f" · <a href=\"{E(os.path.relpath(r['out_captions'], OUT))}\">with captions</a>" + (f" ⚑ {E(r['caption_note'])}" if r.get('caption_note') else '')
+        hk = r.get('hook') or {}
+        if r.get('hook') is not None:
+            caps += f" · hook text: “{E(hk['text'])}”" if hk.get('text') else f" · no hook text ({E(hk.get('why', ''))})"
         tr = []
         for l in r['lines']:
             f = flags(l)
@@ -200,8 +209,10 @@ def main():
     ap.add_argument('outdir'); ap.add_argument('sources', nargs='*')
     ap.add_argument('--list'); ap.add_argument('--jobs', type=int, default=1); ap.add_argument('--slow', action='store_true')
     ap.add_argument('--captions', action='store_true', help='also make <name>_captions.mp4 (captions.py)')
+    ap.add_argument('--scripts', help="script docs (text files), comma-separated: add each script's on-screen text as the hook title (hooktext.py)")
     ap.add_argument('--recut', action='store_true', help='re-cut and re-render finished videos (after a rule change); no new download or transcription')
     a = ap.parse_args()
+    scripts = [x for p in a.scripts.split(',') for x in hooktext.parse(hooktext.read_doc(p), os.path.basename(p))] if a.scripts else None
     srcs = list(a.sources) + ([l.strip() for l in open(a.list) if l.strip() and not l.startswith('#')] if a.list else [])
     os.makedirs(a.outdir, exist_ok=True); OUT = os.path.abspath(a.outdir)
     if a.recut and not srcs:     # no sources given: every finished video in OUTDIR
@@ -209,7 +220,7 @@ def main():
                 if os.path.exists(os.path.join(OUT, d, 'result.json'))]
     t0 = time.time(); results = [None] * len(srcs)
     with cf.ThreadPoolExecutor(a.jobs) as ex:
-        futs = {ex.submit(process, s, OUT, not a.slow, a.recut, a.captions): i for i, s in enumerate(srcs)}
+        futs = {ex.submit(process, s, OUT, not a.slow, a.recut, a.captions, scripts): i for i, s in enumerate(srcs)}
         for f in cf.as_completed(futs):
             i = futs[f]; results[i] = r = f.result()
             print(f"[{sum(x is not None for x in results)}/{len(srcs)}] {r.get('name', r['source'])}: "

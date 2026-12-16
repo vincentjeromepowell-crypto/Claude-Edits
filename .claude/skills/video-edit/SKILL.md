@@ -1,9 +1,9 @@
 ---
 name: video-edit
-description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Later levels (on-screen text, overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Later levels ( overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
 ---
 
-# Video edit (level 1: dead space + best take; level 2: captions; script-matched hook × body × CTA assembly)
+# Video edit (level 1: dead space + best take; level 2: captions; level 3: hook text from his scripts; script-matched hook × body × CTA assembly)
 
 The tools live in `pipeline/` of this repo. `pipeline/README.md` has the measured style constants, the
 best-take rules and how they were validated; read it when you need detail beyond this page.
@@ -27,6 +27,13 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 - Captions are a taste call per campaign. In the overnight runner they follow `captions` / `captions_by_folder` in `pipeline/overnight.json` (`both`, `captions-only`, `off`); see `pipeline/OVERNIGHT.md`.
 - When delivering, tell him to skim the captioned copy: the speech model can mishear a word.
 - Details: `pipeline/README.md`, "Level 2".
+
+**Hook text (level 3):** only from his script or brief, never written by you.
+- Save the script doc's text to a file and add `--scripts=<file>[,<file>]` to `batch.py`.
+- Each cut is matched to the script whose spoken hook it opens with. That script's `On-screen text:` goes on screen word for word.
+- No match, or no on-screen text line, means no hook text. Say so; don't invent one.
+- In the overnight runner, hook text follows `hook_text` / `hook_text_by_folder` (off for Trybe). Script docs come from the raw's `1-Drafts` folder.
+- Details: `pipeline/README.md`, "Level 3".
 
 ## Steps
 
@@ -71,7 +78,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 
 ## Overnight runner (Drive folder → cuts → back to Drive)
 
-A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, captions them per campaign, uploads the results, and adds a row per video to the **AI Edits** sheet.
+A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, adds hook text from the script docs there and captions, per campaign, uploads the results, and adds a row per video to the **AI Edits** sheet.
 Everything about it is in `pipeline/OVERNIGHT.md`:
 - the one-time token setup;
 - the exact nightly steps, which a scheduled session must follow;
@@ -115,7 +122,7 @@ python3 -I pipeline/render.py cut.json out.mp4 --fast
 
 ## Not built yet
 
-Image/video overlays, on-screen text outside the hook assembly, zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Hook on-screen text and clone split-screens exist only inside the hook × body × CTA assembly.
+Image/video overlays, zooms and punch-ins (low priority: his videos don't use them), SFX, text animations and a B-roll index are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
 
 - `pipeline/render.py` can already draw titles, images, stickers and video overlays from a spec, using the Sideshift style measured in the README.
 - What's missing is generating those specs automatically.
