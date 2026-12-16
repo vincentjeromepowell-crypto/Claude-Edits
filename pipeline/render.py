@@ -12,7 +12,7 @@ W, H, FPS = 1080, 1920, 30
 N = spec['frames']
 
 # ---------- text rendering (same routine the font fit used) ----------
-def text_layer(text, font, size, track, stroke, cx, baseline, axes=None):
+def text_layer(text, font, size, track, stroke, cx, baseline, axes=None, fill='white'):
     f = ImageFont.truetype(font, size)
     if axes: f.set_variation_by_axes(axes)
     tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
@@ -23,7 +23,7 @@ def text_layer(text, font, size, track, stroke, cx, baseline, axes=None):
         x = cx - tw / 2
         for ch, w in zip(text, ws):
             if p == 0: d.text((x, baseline), ch, font=f, fill='black', stroke_width=stroke, stroke_fill='black', anchor='ls')
-            else: d.text((x, baseline), ch, font=f, fill='white', anchor='ls')
+            else: d.text((x, baseline), ch, font=f, fill=fill, anchor='ls')
             x += w + track
     return np.asarray(im)
 
@@ -68,7 +68,8 @@ def image_layer(path, x, y, w, h):
 layers = []  # (first_frame, last_frame, z, layer or callable)
 T = spec['title']
 for ln in T['lines']:
-    layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], T['size'], T['track'], T['stroke'], ln['cx'], ln['baseline'] + T.get('dy', 0), T.get('axes')))))
+    layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], ln.get('size', T['size']), T['track'], ln.get('stroke', T['stroke']),
+                                                               ln['cx'], ln['baseline'] + T.get('dy', 0), ln.get('axes', T.get('axes')), ln.get('fill', 'white')))))
 if T.get('emoji'):
     e = T['emoji']; layers.append((T['in'], T['out'], 1, emoji_layer(e['char'], e['box'], e['stroke'])))
 C = spec['captions']
@@ -126,6 +127,26 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         cat.append(f"[v{i}][a{i}]")
     fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
     fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', len(segs)     # frame n has pts n: overlays line up by frame
+    for i, o in enumerate(spec.get('overlays', [])):   # overlays.py: screenshots / recordings / logos, under captions and title
+        crop = ''
+        if o.get('crop'):
+            cx, cy, cw, ch = o['crop']; crop = f'crop=iw*{cw}:ih*{ch}:iw*{cx}:ih*{cy},'
+        if o['video']:
+            cmd += ['-ss', f"{o['start']:.3f}", '-i', o['src']]
+            head = f"setpts=(PTS-STARTPTS)/{o['speed']},fps=30,{crop}"
+            tail = f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba,tpad=start={o['in']}"   # padded, not re-timed: a pts offset made overlay's frame count skip ~80 frames
+        else:
+            cmd += ['-i', o['src']]
+            head, tail = crop, f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba"
+        src_lbl = f"[{k}:v]"
+        for j, (bx, by, bw, bh) in enumerate(o.get('blur') or []):     # hide names etc.: boxes as fractions of the (cropped) source
+            fl.append(f"{src_lbl}{head}split=2[b{i}_{j}a][b{i}_{j}b];[b{i}_{j}b]crop=iw*{bw}:ih*{bh}:iw*{bx}:ih*{by},boxblur=40:4[b{i}_{j}c];"
+                      f"[b{i}_{j}a][b{i}_{j}c]overlay=main_w*{bx}:main_h*{by}[b{i}_{j}]")
+            src_lbl, head = f"[b{i}_{j}]", ''
+        pre = head + tail
+        fl.append(f"{src_lbl}{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
+                  f":eof_action=repeat:format=auto[v_o{i}]")
+        cur, k = f'v_o{i}', k + 1
     if spec.get('caption_track'):        # captions.py: pre-drawn caption images, one per video frame
         cmd += ['-framerate', '30', '-i', spec['caption_track']]
         fl.append(f"[{k}:v]format=rgba,settb=1/30,setpts=N[cap];[{cur}][cap]overlay=0:0:eof_action=pass:format=auto[v_c]")
