@@ -38,6 +38,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 ## Steps
 
 1. **Collect the sources.**
+   - **A reference reel given (an Instagram / TikTok link)?** Read it first, as in "Reference reel" below. Its hook text, look and overlays are what the edit copies.
    - Drive file links, bare Drive ids, or uploaded files all work.
    - Drive files must be shared "anyone with the link". A private file downloads as a sign-in page, and the batch reports it.
    - A Drive *folder* link can't be downloaded directly. List its videos with the Google Drive connector, filtering on that parent folder id and video mime types, and pass the file links.
@@ -75,6 +76,25 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 6. **Drive upload.** The Drive connector refuses files over ~7 MB, so never upload cuts through it.
    If the `GDRIVE_*` token is set up (`python3 -I pipeline/gdrive.py check` passes), `pipeline/overnight.py` uploads cuts
    to **UGC Deals - AI Cuts**; see `pipeline/OVERNIGHT.md`. Otherwise Vincent downloads them from the app.
+
+## Reference reel (when he gives one)
+
+The edit copies the reference. Its hook text goes on **word for word**, never one of your own, and also never one from an editing doc that differs from the reel. Its overlays are the list of what to show.
+
+1. **Get it.** Use Tokscript: `get_instagram_transcript` / `get_tiktok_transcript` for the words with times, and `download_video` for the file. Download that link with curl into its own new folder in the scratchpad; the Claude-Edits environment allows `api.tokscript.com`.
+2. **Measure it.** Run `python3 -I pipeline/reference.py REF.mp4 <scratch dir>`. It writes `hook.jpg` (the first 8 s), `sheet.jpg` (a frame every 2 s) and `reference.json`. It prints each hook row's size and colour and when the hook goes off, plus a script block to fill in.
+3. **Read it. Look at both images, don't skip this.**
+   - The hook text, exactly as on screen: capitals, symbols, brackets.
+   - Every overlay in `sheet.jpg`: what it shows (a screenshot, an app listing, a logo, a payout), the words said when it's up (from the transcript at that time), and where it sits.
+   - Anything the pipeline doesn't do yet (zooms, sound effects, animated text). Say so before editing, not after.
+4. **Write the hook script.** Use the printed block: his own spoken hook, the reference's words per row with the printed `{size colour}` tags, and `Hook text until:` the reference's words at the printed off time. Then run `batch.py … --scripts=<that file>`.
+   Example: the $90/hr reel measured 76 / 69 green / 37 px, off at ~16.5 s (by hand: 75 / 73 / 39, off at "one to two hours a day").
+5. **Map his lines to the reference's overlays.** For each overlay in the reference, find the line in *his* cut that says the same thing, and the file of his that shows it. Then:
+   - list what's missing, with exactly what to record, its file name and its folder (`_B Roll/Apps & Payouts` for anything reusable; the campaign's `Assets and Overlays` for brand-only clips);
+   - look at every file of his before using it (frames of each recording). Never go by file names.
+   - blur company names on any payout or earnings screen (`blur` in the plan). Brands don't want what they paid disclosed.
+6. **Overlays:** write the plan and run `overlays.py` (see "Overlays" below).
+7. **Report back** what you copied from the reference (hook words, rows, hold time, overlay list), and what you didn't, and why.
 
 ## Overnight runner (Drive folder → cuts → back to Drive)
 

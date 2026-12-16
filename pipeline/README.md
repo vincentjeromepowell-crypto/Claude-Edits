@@ -221,6 +221,18 @@ python3 -I pipeline/batch.py output/<batch> --scripts=a.txt,b.txt --captions ...
   - a Simply Wise raw that opens "Watch this." matched nothing;
   - Chisel (hook text off) got none.
 
+## Reading a reference reel (`reference.py`)
+
+`reference.py REF.mp4 OUTDIR` measures what an edit copies from a reference:
+- `hook.jpg`: the first 8 s at 2 fps, to read the hook text off;
+- `sheet.jpg`: a frame every 2 s, to list the overlays;
+- each hook row's height, its font size in our title style (height × 1.04), its colour (snapped to a named colour within 60), and when the top text goes off (where the text pixels at the top stop matching 1.5 s, IoU < 0.3).
+
+It measures; it doesn't read. The words come from the images, and the "until" words from the reel's transcript at the printed time.
+Text pixels: near white, or saturated and bright, next to a dark outline, at y 120–620.
+
+**Tested** on the @jackiesdiary7 $90/hr reel: rows 76 / 69 (green) / 37 px against 75 / 73 / 39 measured by hand; off at 16.5 s, where the reel says "one to two hours a day" (15–16 s).
+
 ## Level 4: overlays (screenshots, screen recordings, logos at the words they go with)
 
 `overlays.py` places the files in a plan on a finished cut, each one at the words said when it comes on, then re-renders the clean and captioned copies in the same single ffmpeg pass (no Python frame loop).
