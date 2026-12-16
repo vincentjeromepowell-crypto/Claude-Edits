@@ -119,6 +119,11 @@ retakes can't be seen; per-burst they can.
    - A single repeated word is only cut if it's a function word ("it's it's"), not "very very".
    - A stray "yeah/okay/um" at the very start or end of a line is cut too.
    - Cuts inside a line use word timings; everywhere else the burst edges are used, because word timings run wide.
+   - **Hidden restarts** (runs after rule 6 has split the line into pieces): when a line is restarted with only a short pause, the transcriber often hears ONE copy and stretches a word over the pause ("So I'm gonna give [58.36–59.54] you a step-by-step guide" was really "So I'm gonna give you… So I'm gonna give you a step-by-step guide").
+     - Trigger: a pause that tightening cut out falls inside one transcribed word. Only those lines are re-heard (≈7 lines and ~40 s extra on a 3-min raw).
+     - Each piece is transcribed on its own, padded 0.15 s into the silence around it but never into a neighbouring piece. Without padding, a bare 0.7 s piece came back as "something like that"; prompting with the line text instead made short pieces "hear" the whole line and faked restarts.
+     - If the next piece opens with the last 2+ words of a piece (75% exact, rest near-identical), those words are cut; if that's the whole piece, the piece goes. Last take wins.
+     - `--no-hidden` turns it off. Found on the "first millionaire" video (Dec 2026); it matched the hand fix exactly and changed nothing else in that video.
 6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
    - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.
    - **Never-loud stretches are dropped:** a stretch that never gets within 12 dB of the voice is not words (breaths, sighs, mic handling, clicks), so it goes. The exception is a softer stretch, within 18 dB, where the transcript heard a word; that is kept, so a soft last word survives.
