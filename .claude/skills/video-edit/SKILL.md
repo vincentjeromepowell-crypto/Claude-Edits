@@ -1,6 +1,6 @@
 ---
 name: video-edit
-description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Later levels (overlays, zooms, SFX, clone templates, B-roll) are not built yet; say so rather than improvising them.
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Level 4 (built): overlays (screenshots, recordings, logos, b-roll cutaways) placed on the words, picked from his B-roll catalog. Zooms, SFX and text animations are not built yet; say so rather than improvising them.
 ---
 
 # Video edit (level 1: dead space + best take; level 2: captions; level 3: hook text from his scripts; script-matched hook × body × CTA assembly)
@@ -90,6 +90,7 @@ The edit copies the reference. Its hook text goes on **word for word**, never on
 4. **Write the hook script.** Use the printed block: his own spoken hook, the reference's words per row with the printed `{size colour}` tags, and `Hook text until:` the reference's words at the printed off time. Then run `batch.py … --scripts=<that file>`.
    Example: the $90/hr reel measured 76 / 69 green / 37 px, off at ~16.5 s (by hand: 75 / 73 / 39, off at "one to two hours a day").
 5. **Map his lines to the reference's overlays.** For each overlay in the reference, find the line in *his* cut that says the same thing, and the file of his that shows it. Then:
+   - look in the B-roll catalog first (below); only what isn't there is missing;
    - list what's missing, with exactly what to record, its file name and its folder (`_B Roll/Apps & Payouts` for anything reusable; the campaign's `Assets and Overlays` for brand-only clips);
    - look at every file of his before using it (frames of each recording). Never go by file names.
    - blur company names on any payout or earnings screen (`blur` in the plan). Brands don't want what they paid disclosed.
@@ -147,7 +148,18 @@ Screenshots, screen recordings and logos placed at the words they go with, in th
 - Run `--dry` first and read where each one lands, then render and look at a frame of each overlay.
 - Details: `pipeline/README.md`, "Level 4".
 
+## B-roll catalog
+
+Everything in his `_B Roll` Drive folder is in `broll/catalog.json` (readable copy: `broll/CATALOG.md`): what each file shows, its length and shape, tags, where it fits, and what to blur. 154 files, described from frames of each one, December 2026.
+
+- **Find a clip:** `python3 -I pipeline/catalog.py find payout proof` (words from the line he says). Read the description and use note before picking: they say which seconds are usable and what to blur.
+- **Use it:** in an overlay plan, `"src": "drive:<id>"`. It downloads once into `output/_broll/`. Set `start` from the use note and copy the `blur` boxes.
+- **Full-screen cutaway** (a vertical clip over his face while he keeps talking): `"slot": "full"`. Use these sparingly, only where the reference cuts away too. This slot has been placed in a dry run but not rendered yet; check the first render.
+- **Payout and earnings screens:** always blur company names (the catalog says where).
+- **When he adds files:** list the `_B Roll` folder with the Drive connector (`'<_B Roll id>' in ancestors`, folder id `1cH1_OMd93MEgCyDInH_pEFXojYwAF6ha`), write `[{id, folder, name, mime, size}]` to a file, and run `catalog.py scan LIST.json <scratch dir>`. It only downloads files it hasn't seen. Then `catalog.py sheets <scratch dir>`, look at each new sheet, write `desc`, `tags`, `use` and `blur` into `catalog.json`, run `catalog.py md`, and commit.
+- Never put GPS or places from file metadata in the catalog; only the date.
+
 ## Not built yet
 
-Zooms and punch-ins, SFX, text animations and a B-roll index are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
+Zooms and punch-ins, SFX and text animations are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
 If asked for these, say they're the next levels and offer to build them, rather than faking them.

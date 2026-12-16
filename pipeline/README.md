@@ -233,6 +233,17 @@ Text pixels: near white, or saturated and bright, next to a dark outline, at y 1
 
 **Tested** on the @jackiesdiary7 $90/hr reel: rows 76 / 69 (green) / 37 px against 75 / 73 / 39 measured by hand; off at 16.5 s, where the reel says "one to two hours a day" (15–16 s).
 
+## B-roll catalog (`catalog.py`)
+
+`broll/catalog.json` lists every file in the `_B Roll` Drive folder: Drive id, folder, name, kind, length, size as shown, shape, fps, recorded date, and by hand a description, tags, where it fits and what to blur. `broll/CATALOG.md` is the same as a table.
+
+- `catalog.py scan LIST.json WORK`: downloads each new file, measures it, saves a 6-frame strip, deletes the download. Keeps descriptions already written. Marks copies (same size and length).
+- `catalog.py sheets WORK`: one contact sheet per folder (8 files a page) to describe from.
+- `catalog.py find WORDS`, `catalog.py get ID DEST`, `catalog.py md`.
+- Overlay plans take `"src": "drive:<id>"`; `overlays.py` downloads it once into `output/_broll/`.
+
+The first scan (157 items, 7.4 GB) took about 15 minutes. Two were Google Vids items, not video files; each has a real copy with the same name.
+
 ## Level 4: overlays (screenshots, screen recordings, logos at the words they go with)
 
 `overlays.py` places the files in a plan on a finished cut, each one at the words said when it comes on, then re-renders the clean and captioned copies in the same single ffmpeg pass (no Python frame loop).

@@ -13,7 +13,8 @@ A plan says, for each overlay, the words said when it appears and the file to sh
 - at:     words said when it comes on (matched in the cut's own transcript, in order: a repeated phrase takes the next one).
 - until:  words whose end takes it off. Default: the end of the `at` words + 0.4 s, at least 1.5 s on screen,
           and never past the next overlay in the same slot.
-- slot:   card (phone screenshot, top-left), wide (a less tall card, top-left), logo (square, right of the head).
+- slot:   card (phone screenshot, top-left), wide (a less tall card, top-left), logo (square, right of the head),
+          full (a vertical clip over the whole frame: a b-roll cutaway; his voice keeps playing).
           Default: logo for a small square image, wide for anything wider than 3:4, else card.
 - start / speed: for a recording, where to start in it (s) and how fast to play it. A recording shorter than
           its time on screen holds its last frame.
@@ -21,6 +22,8 @@ A plan says, for each overlay, the words said when it appears and the file to sh
 - blur:   [[x, y, w, h], ...] boxes to blur, as fractions of the (cropped) source: company names on a payout
           screen, emails, account numbers. A box stays put, so for a scrolling list blur the whole column.
 - x, y, w: place and size it yourself instead of the slot's (w in px; height follows the source).
+- src "drive:<id>": a file from the B-roll catalog (broll/catalog.json, `catalog.py find`), downloaded once
+          into output/_broll/.
 
 The layout is measured from the @jackiesdiary7 "$90/hr" reel (1080x1920): phone card 338 px wide at (90, 215),
 at most 740 tall; wide card 410 px wide at (41, 293); logo 205 px square at (760, 410). Square corners, no shadow.
@@ -37,7 +40,8 @@ from hooktext import words  # noqa: E402
 FPS = 30
 SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
              wide=dict(x=41, y=293, w=410, maxh=600),
-             logo=dict(x=760, y=410, w=205, maxh=205))
+             logo=dict(x=760, y=410, w=205, maxh=205),
+             full=dict(x=0, y=0, w=1080, maxh=1920))
 TAIL, MIN_ON = 0.4, 1.5
 
 
@@ -52,6 +56,22 @@ def source_size(path):
 
 def is_video(path):
     return os.path.splitext(path)[1].lower() in ('.mov', '.mp4', '.m4v', '.webm')
+
+
+def from_drive(ref):
+    """drive:<id> → a local copy in output/_broll, named with the right extension from the catalog."""
+    import catalog
+    fid = ref.split(':', 1)[1]
+    r = next((r for r in catalog.load() if r['id'] == fid), {})
+    ext = os.path.splitext(r.get('name', ''))[1].lower()
+    if ext not in ('.mov', '.mp4', '.m4v', '.png', '.jpg', '.jpeg'):
+        ext = '.mov' if r.get('kind') == 'video' else '.png'
+    dest = os.path.join(os.path.dirname(HERE), 'output', '_broll', fid + ext)
+    if not os.path.exists(dest):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        catalog.get(fid, dest + '.part')
+        os.replace(dest + '.part', dest)
+    return dest
 
 
 def cut_words(d):
@@ -85,7 +105,8 @@ def place(d, plan):
     base = plan.get('assets', '')
     items, rows, pos = [], [], 0
     for o in plan['overlays']:
-        src = o['src'] if os.path.isabs(o['src']) else os.path.join(base, o['src'])
+        src = from_drive(o['src']) if o['src'].startswith('drive:') else \
+            o['src'] if os.path.isabs(o['src']) else os.path.join(base, o['src'])
         row = dict(at=o['at'], src=o['src'])
         if not os.path.exists(src):
             rows.append(dict(row, problem='file not found')); continue
