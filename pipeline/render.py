@@ -133,11 +133,18 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
             cx, cy, cw, ch = o['crop']; crop = f'crop=iw*{cw}:ih*{ch}:iw*{cx}:ih*{cy},'
         if o['video']:
             cmd += ['-ss', f"{o['start']:.3f}", '-i', o['src']]
-            pre = f"setpts=(PTS-STARTPTS)/{o['speed']},fps=30,{crop}scale={o['w']}:{o['h']}:flags=lanczos,format=rgba,tpad=start={o['in']}"   # padded, not re-timed: a pts offset made overlay's frame count skip ~80 frames
+            head = f"setpts=(PTS-STARTPTS)/{o['speed']},fps=30,{crop}"
+            tail = f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba,tpad=start={o['in']}"   # padded, not re-timed: a pts offset made overlay's frame count skip ~80 frames
         else:
             cmd += ['-i', o['src']]
-            pre = f"{crop}scale={o['w']}:{o['h']}:flags=lanczos,format=rgba"
-        fl.append(f"[{k}:v]{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
+            head, tail = crop, f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba"
+        src_lbl = f"[{k}:v]"
+        for j, (bx, by, bw, bh) in enumerate(o.get('blur') or []):     # hide names etc.: boxes as fractions of the (cropped) source
+            fl.append(f"{src_lbl}{head}split=2[b{i}_{j}a][b{i}_{j}b];[b{i}_{j}b]crop=iw*{bw}:ih*{bh}:iw*{bx}:ih*{by},boxblur=40:4[b{i}_{j}c];"
+                      f"[b{i}_{j}a][b{i}_{j}c]overlay=main_w*{bx}:main_h*{by}[b{i}_{j}]")
+            src_lbl, head = f"[b{i}_{j}]", ''
+        pre = head + tail
+        fl.append(f"{src_lbl}{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
                   f":eof_action=repeat:format=auto[v_o{i}]")
         cur, k = f'v_o{i}', k + 1
     if spec.get('caption_track'):        # captions.py: pre-drawn caption images, one per video frame

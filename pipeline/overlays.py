@@ -18,6 +18,9 @@ A plan says, for each overlay, the words said when it appears and the file to sh
 - start / speed: for a recording, where to start in it (s) and how fast to play it. A recording shorter than
           its time on screen holds its last frame.
 - crop:   [x, y, w, h] as fractions of the source, to cut away a keyboard or a status bar.
+- blur:   [[x, y, w, h], ...] boxes to blur, as fractions of the (cropped) source: company names on a payout
+          screen, emails, account numbers. A box stays put, so for a scrolling list blur the whole column.
+- x, y, w: place and size it yourself instead of the slot's (w in px; height follows the source).
 
 The layout is measured from the @jackiesdiary7 "$90/hr" reel (1080x1920): phone card 338 px wide at (90, 215),
 at most 740 tall; wide card 410 px wide at (41, 293); logo 205 px square at (760, 410). Square corners, no shadow.
@@ -104,12 +107,13 @@ def place(d, plan):
             cx, cy, cwf, chf = o['crop']; w, h = round(w * cwf), round(h * chf)
         slot = o.get('slot') or ('logo' if (not is_video(src) and abs(w - h) < 0.1 * w and w <= 800) else
                                  'wide' if w / h > 0.75 else 'card')
-        S = SLOTS[slot]
+        S = dict(SLOTS[slot], **{k: o[k] for k in ('x', 'y', 'w') if k in o})
+        if 'w' in o: S['maxh'] = 1500
         ow = S['w']; oh = round(ow * h / w)
         if oh > S['maxh']: oh = S['maxh']; ow = round(oh * w / h)
         ow += ow % 2; oh += oh % 2
         items.append(dict(src=os.path.abspath(src), video=is_video(src), slot=slot, x=S['x'], y=S['y'], w=ow, h=oh,
-                          crop=o.get('crop'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
+                          crop=o.get('crop'), blur=o.get('blur'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
                           **{'in': round(t0 * FPS), 'out': min(frames - 1, round(t1 * FPS))}))
         rows.append(dict(row, slot=slot, on=round(t0, 2), off=round(t1, 2), said=' '.join(x['w'] for x in cw[a:b + 1]),
                          **({'problem': row['problem']} if 'problem' in row else {})))

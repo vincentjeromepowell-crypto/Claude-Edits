@@ -234,6 +234,8 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Timing:** comes on at the `at` words (0.1 s early), comes off at the `until` words or 0.4 s after the `at` words, at least 1.5 s, never past the next overlay in its slot. Words are matched in the cut's own transcript (`caption_words.json`), because the raw's words mapped onto the cut drop a word at some cut edges ("type this prompt" came out as "this prompt").
 - **Layout,** measured from the @jackiesdiary7 $90/hr reel: phone card 338 px wide at (90, 215), max 740 tall; wide card 410 wide at (41, 293); logo 205 square at (760, 410). Square corners, no shadow. Overlays sit under captions and hook text.
 - **Recordings** play from `start` at `speed`, and hold their last frame if they run out. They're padded with `tpad`, not re-timed with a pts offset: an offset made the overlay filter's frame count skip ~80 frames and the recording never showed in its window.
+- **Blur:** `"blur": [[x, y, w, h]]` (fractions of the source) blurs boxes before scaling (boxblur 40), for company names on payout screens, emails or account numbers. A box stays put, so for a scrolling list blur the whole name column under the header. IMG_7054's wallet recording: `[[0.212, 0.15, 0.483, 0.85]]` hides every company name and keeps every amount sharp.
+- **Place it yourself:** `x`, `y`, `w` override the slot (height follows the source), e.g. a wide leaderboard strip shown larger.
 - **Recut:** `batch.py --recut` places the stored plan (`overlays.json`) again on the new cut.
 - **Captions:** re-rendered at the stored caption height, because the overlays would confuse the face check.
 
