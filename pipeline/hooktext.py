@@ -56,10 +56,32 @@ def read_doc(path):
     return raw
 
 
+def from_overlay_doc(text):
+    """script-overlay-format docs have no Hook:/Script: labels: each script starts with a "First frame:" line
+    that carries `hook text: "..."`, then the spoken lines as quoted bullets with `[TAGS]` inline.
+    Rewrite them into the labelled form parse() reads; other docs pass through unchanged."""
+    if not re.search(r'^\s*[-*•]?\s*\**first frame\**\s*:', text, re.I | re.M): return text
+    out, spoken = [], None
+    for line in text.replace('\r', '').split('\n'):
+        if re.match(r'^\s*[-*•]?\s*\**first frame\**\s*:', line, re.I):
+            m = re.search(r'hook text\s*:\s*(.+?)\s*(?:·|$)', line, re.I)
+            out.append('On-screen text: ' + (m.group(1) if m else 'none')); spoken = []
+            continue
+        if spoken is not None:
+            q = re.match(r'^\s*[-*•]\s*(?:`?\[OFF\]`?\s*)?(?:\([^)]*\)\s*)?["“](.+)["”]\s*$', line)
+            if q and not re.match(r'^\s*[-*•]\s*alt\b', line, re.I):
+                said = re.sub(r'\s+', ' ', re.sub(r'`?\[[^\]]*\]`?', ' ', q.group(1))).strip()
+                out += [f'Hook: {said}', f'Script: {said}'] if not spoken else [f'  {said}']   # first spoken line is the hook
+                spoken.append(said); continue
+            continue          # inside a script only its spoken lines count (not alts, directions, captions, later sections)
+        out.append(line)
+    return '\n'.join(out)
+
+
 def parse(text, doc=''):
     """[{hook, text, script, doc}] from a script doc or brief. Works off the labels, not the layout."""
     items, cur, field = [], None, None
-    lines = text.replace('\r', '').split('\n')
+    lines = from_overlay_doc(text).replace('\r', '').split('\n')
     for i, line in enumerate(lines):
         for part in (line.split('|') if '|' in line else [line]):
             m = LINE.match(part)
@@ -73,7 +95,7 @@ def parse(text, doc=''):
             if cur is None or (kind == 'hook' and cur['hook']) or (kind == 'text' and cur['text'] is not None) \
                     or (kind == 'script' and cur['script']):          # each label once per script; a repeat starts the next
                 cur = dict(hook='', text=None, script='', doc=doc); items.append(cur)
-            if kind == 'text': cur['text'] = '' if val.lower() in NONE else val
+            if kind == 'text': cur['text'] = '' if val.lower() in NONE or val.lower().startswith('none') else val
             elif kind == 'hook': cur['hook'] = val
             else: cur['script'] = (cur['script'] + ' ' + val).strip()
             field = kind
