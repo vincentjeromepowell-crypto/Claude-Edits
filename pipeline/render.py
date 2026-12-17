@@ -273,9 +273,9 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         # One decoder for the whole raw, each segment trimmed from it. One input per segment (below) made every
         # input decode its whole segment up front and queue it until concat got there: 46 segments of a 1080p60
         # raw peaked at 12.6 GB, and a few full-frame cutaways on top got the render killed for memory.
-        cmd += ['-i', src]; N = len(segs)
-        fl.append(f"[0:v]split={N}" + ''.join(f'[s{i}]' for i in range(N)))
-        fl.append(f"[0:a]asplit={N}" + ''.join(f'[t{i}]' for i in range(N)))
+        cmd += ['-i', src]; NS = len(segs)
+        fl.append(f"[0:v]split={NS}" + ''.join(f'[s{i}]' for i in range(NS)))
+        fl.append(f"[0:a]asplit={NS}" + ''.join(f'[t{i}]' for i in range(NS)))
     for i, s in enumerate(segs):
         n = round(s['dur'] * 30); vs = s.get('vstart', s['start']); as_ = s.get('astart', vs)
         if one_input:
