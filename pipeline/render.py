@@ -251,6 +251,8 @@ if layers and all(z == 1 for _, _, z, _ in layers) and not spec['videos'] and no
 
 # ---------- direct path: nothing drawn on top except a caption track / hook title -> one ffmpeg pass, no Python frames ----------
 segs = spec['segments']; src = spec['main']
+if spec.get('base'):                 # greenscreen.py: the composite already holds the cut, frame for frame, with its audio
+    segs = [dict(start=0.0, dur=N / 30)]; src = spec['base']
 if not layers and not spec['videos'] and not spec.get('aroll_color'):
     cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
     for i, s in enumerate(segs):
@@ -320,6 +322,7 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
 layers += [(a_, b_, 1, L_) for a_, b_, L_ in STATES]   # the frame-by-frame path draws the text stills as layers
 # ---------- A-roll ----------
 segs = spec['segments']; src = spec['main']
+if spec.get('base'): segs = [dict(start=0.0, dur=N / 30)]; src = spec['base']
 fv = []; fa = []; vi = []; ai = []
 for i, s in enumerate(segs):
     fv.append(f"[0:v]trim=start={s['start']:.5f}:duration={s['dur']:.5f},setpts=PTS-STARTPTS,fps=30[v{i}]")

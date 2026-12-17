@@ -291,6 +291,37 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 
 **Tested** on IMG_7055 (Vugola). "PLEASE. / JUST. / POST." was revealed on the spoken words (frames 0, 21 and 39). The logo popped in at 4.44 s and docked at 6.23 s. "YOU" → "FILM." → "VUGOLA" → "EDITS." each popped on as said. Frames were checked at every step.
 
+## Level 6: greenscreen cut-out over backgrounds (`greenscreen.py`)
+
+Cuts Vincent out of his background and puts him over a new background per section, his cut-out moved and resized
+per section: the @editwithlynn "mysterious Instagram" look. A real greenscreen isn't needed.
+
+```
+python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json --dry     # where each section lands
+python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json           # matte, composite, re-render (+ captions)
+```
+
+- **Plan:** `sections`, each `{"at": words, "bg": file | "drive:<id>" | "#RRGGBB" | "keep", "face": ...}`; full syntax in the
+  file's docstring. A section runs until the next one's words. `fit: "contain"` puts a square logo whole on its own colour.
+- **Face positions** (measured on the reference): `full` 100 %, `bottom-center` 75 %, `top-right` / `bottom-right` 45 %,
+  `center` 55 % with its bottom edge at y 1270, `bottom-left` 35 %, `hidden` (a full-screen recording), or
+  `{scale, x, y}`. His whole frame is scaled, so a small cut-out has a hard bottom edge, as in the reference.
+- **Cut-out:** a real greenscreen (most of the frame edge saturated green, checked on 5 frames) is keyed by colour with
+  green spill removed. Anything else is matted by Robust Video Matting (ResNet50 by default, about 3.8 fps on 4 cores,
+  so ~6 min for a 47 s cut; `--fast-matte` uses MobileNetV3, ~7.9 fps, a little less clean at the edges). The models
+  download on first use into `pipeline/models/` (git-ignored). `--key=green|matte` forces one.
+- **How it fits the pipeline:** the matte is made from a text-free render of the cut (`aroll.mp4`) and cached as
+  `matte.mkv` (lossless gray); both are redone only when the cut changes. The composite `<name>_gs.mp4` keeps the cut's
+  audio and frame count; `cut.json` gets `"base"` pointing at it, and `render.py` uses it in place of the raw's segments,
+  so the hook text, overlays and captions go on top exactly as before. A `--recut` matte and composites again from
+  `greenscreen.json`.
+- **Captions:** the face check can't place captions under a moved cut-out, so they sit on a fixed line,
+  `captions_y` (default 1270, the reference's, just under the centre).
+
+**Tested** on IMG_7056 (Vugola "mysterious Instagram", a talking head in his room, no greenscreen): 11 sections, every
+one on its words; the matte holds his beanie, hands and the mic; hook text and captions drawn over the composite.
+Not built: zooms or moves on the backgrounds, transitions (the reference cuts hard), a shadow or outline on the cut-out.
+
 ## Overnight runner
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.

@@ -189,6 +189,18 @@ Copy these when the reference reel or the brief shows them:
 - Look at frames of each animation before delivering.
 - Details: `pipeline/README.md`, "Level 5".
 
+## Greenscreen cut-out (level 6, built)
+
+Use when the reference or the script puts him, cut out, over photos, screenshots or a brand graphic (the @editwithlynn "mysterious Instagram" look).
+- It works on any take: a real greenscreen is keyed by colour; his room is matted by a model. No reshoot needed.
+- Write a plan with one section per background, starting at the words said: `{"at": "your body is tea", "bg": "gym.jpg", "face": "bottom-right"}`.
+  Face positions: `full`, `bottom-center`, `top-right`, `bottom-right`, `center`, `bottom-left`, `hidden`.
+  Copy the reference's position for each beat; the script doc usually names it.
+- Backgrounds: his photos first, then the catalog (`drive:<id>`), and a `#colour` placeholder only for a test, said plainly. A square logo takes `"fit": "contain"`.
+- `python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json --dry`, read it, then run without `--dry` (about 6 min of matting for a 45 s cut, run it in the background). Look at frames of each section before delivering.
+- Captions go on a fixed line (`captions_y`, default 1270) because the face moves.
+- Details: `pipeline/README.md`, "Level 6".
+
 ## Not built yet
 
 Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
