@@ -38,9 +38,12 @@ MIN_FRAMES = 45                           # on screen at least 1.5 s
 TEXT_LABEL = r'on[\s-]*screen(?:\s*text)?|text\s*(?:overlay|hook|on\s*screen)|overlay(?:\s*text)?|ost|title\s*card'
 HOOK_LABEL = r'(?:spoken\s*|verbal\s*|vo\s*)?hook(?:\s*line)?(?:\s*\(spoken\))?|vo'
 SCRIPT_LABEL = r'script|body|full\s*script'
+REVEAL = re.compile(r'^\s*(?:[-*•]\s*)?\**\s*(?:on[\s-]*screen\s*text\s*|hook\s*text\s*|text\s*)?(?:reveal|appears?)\s*\**\s*[:：]\s*(.*)$', re.I)
+INLINE = re.compile(r'\{[^}]*\}\s*')
 UNTIL = re.compile(r'^\s*(?:[-*•]\s*)?\**\s*(?:on[\s-]*screen\s*text|hook\s*text|text|overlay)?\s*(?:hold|holds|stays?\s*(?:up|on)?)?\s*until\s*\**\s*[:：]\s*(.*)$', re.I)
 SIZES = dict(big=74, small=39)                         # measured on the $90/hr reference (75 / 73 / 39 px)
-COLORS = dict(green='#66F70F', red='#FF3B30', yellow='#FFE600', white='#FFFFFF', black='#000000')
+COLORS = dict(green='#66F70F', red='#FF3B30', yellow='#FFE600', white='#FFFFFF', black='#000000',
+              cream='#FCF0A0', teal='#7ACEDA')     # cream / teal: the @kuracreates "Please. Just. Post." reel
 ROW_SPLIT = re.compile(r'\s+/\s+')
 TAGS = re.compile(r'^\{([^}]*)\}\s*')
 LINE = re.compile(r'^\s*(?:#+\s*)?(?:\d+[.)]\s*)?(?:[-*•]\s*)?\**\s*(' + TEXT_LABEL + '|' + HOOK_LABEL + '|' + SCRIPT_LABEL
@@ -73,6 +76,10 @@ def parse(text, doc=''):
     items, cur, field = [], None, None
     lines = text.replace('\r', '').split('\n')
     for i, line in enumerate(lines):
+        r = REVEAL.match(line)
+        if r:
+            if cur is not None: cur['reveal'] = reveal_kind(r.group(1))
+            continue
         u = UNTIL.match(line)
         if u:
             if cur is not None: cur['until'] = clean(u.group(1))
@@ -88,7 +95,7 @@ def parse(text, doc=''):
             kind = 'text' if re.fullmatch(TEXT_LABEL, label, re.I) else 'hook' if re.fullmatch(HOOK_LABEL, label, re.I) else 'script'
             if cur is None or (kind == 'hook' and cur['hook']) or (kind == 'text' and cur['text'] is not None) \
                     or (kind == 'script' and cur['script']):          # each label once per script; a repeat starts the next
-                cur = dict(hook='', text=None, script='', doc=doc, until=''); items.append(cur)
+                cur = dict(hook='', text=None, script='', doc=doc, until='', reveal=''); items.append(cur)
             if kind == 'text': cur['text'] = '' if val.lower() in NONE else val
             elif kind == 'hook': cur['hook'] = val
             else: cur['script'] = (cur['script'] + ' ' + val).strip()
@@ -98,21 +105,34 @@ def parse(text, doc=''):
         spoken = it['hook'] or first_sentence(it['script'])
         if len(words(spoken)) < 3: continue
         out.append(dict(hook=spoken, text=it['text'] or '', script=it['script'], doc=it['doc'],
-                        has_text_line=it['text'] is not None, until=it.get('until', '')))
+                        has_text_line=it['text'] is not None, until=it.get('until', ''), reveal=it.get('reveal', '')))
     return out
 
 
 def plain(text):
     """The on-screen words without style tags or row breaks."""
-    return ' '.join(TAGS.sub('', r) for r in ROW_SPLIT.split(text.strip()))
+    return ' '.join(INLINE.sub('', r).strip() for r in ROW_SPLIT.split(text.strip()))
+
+
+def reveal_kind(v):
+    """'word' (each word as it's said), 'row' (each row as its first word is said) or '' (all at once)."""
+    v = v.lower()
+    return 'word' if 'word' in v else 'row' if ('row' in v or 'line' in v) else \
+        '' if v.strip() in NONE or 'once' in v else ''
+
+
+def color(t):
+    t = t.lower()
+    return COLORS.get(t) or (t.upper() if re.fullmatch(r'#[0-9a-f]{6}', t) else None)
 
 
 def styled(text):
-    return bool(ROW_SPLIT.search(text.strip()) or TAGS.match(text.strip()))
+    return bool(ROW_SPLIT.search(text.strip()) or TAGS.match(text.strip()) or INLINE.search(text))
 
 
 def styled_rows(text):
-    """[(row text, {size, fill})] from 'tags + row / tags + row'."""
+    """[(row text, {size, fill, fills?})] from 'tags + row / tags + row'. A colour tag in front of a word inside a row
+    ('{white}YOU {teal}FILM.') colours that word only; st['fills'] then has one colour per word."""
     rows = []
     for r in ROW_SPLIT.split(text.strip()):
         st = dict(size=STYLE['size'], fill='#FFFFFF')
@@ -122,24 +142,36 @@ def styled_rows(text):
             for t in re.split(r'[\s,]+', m.group(1).strip().lower()):
                 if t in SIZES: st['size'] = SIZES[t]
                 elif t.startswith('size='): st['size'] = int(t[5:])
-                elif t in COLORS: st['fill'] = COLORS[t]
-                elif re.fullmatch(r'#[0-9a-f]{6}', t): st['fill'] = t.upper()
+                elif color(t): st['fill'] = color(t)
+        if INLINE.search(r):
+            ws, fills = [], []
+            for tok in re.findall(r'(?:\{[^}]*\}\s*)?[^\s{]+', r):
+                mm = TAGS.match(tok); c = st['fill']
+                if mm:
+                    c = next((color(t) for t in re.split(r'[\s,]+', mm.group(1).strip()) if color(t)), c)
+                    tok = tok[mm.end():]
+                ws.append(tok); fills.append(c)
+            r = ' '.join(ws)
+            if len(set(fills)) > 1: st['fills'] = fills
         if r.strip(): rows.append((r.strip(), st))
     return rows
 
 
-def styled_title(text, f_in, f_out):
+def styled_title(text, f_in, f_out, top=TOP, cx=540, left=None):
     """Title spec with a size and colour per row, rows stacked from the reference's spacing:
-    baseline gap = descent of the row above + a gap + cap height of this row (a smaller row gets more air)."""
+    baseline gap = descent of the row above + a gap + cap height of this row (a smaller row gets more air).
+    top: the first baseline for 64 px text; left: left-align every row at this x instead of centring on cx."""
     T = dict(STYLE, lines=[], **{'in': f_in, 'out': f_out})
     base, prev = None, None
     for t, st in styled_rows(text):
         z = st['size']
-        if prev is None: base = TOP + round(0.16 * (z - STYLE['size']))     # 64 px → 275, 74 px → 285 (reference)
+        if prev is None: base = top + round(0.16 * (z - STYLE['size']))     # 64 px → 275, 74 px → 285 (reference)
         else:
             gap = 0.08 * prev + (0.22 * prev if z < 0.7 * prev else 0)
             base = round(base + 0.27 * prev + gap + 0.72 * z)
-        line = dict(text=t, cx=540, baseline=base, size=z, fill=st['fill'], stroke=max(2, round(STYLE['stroke'] * z / 64)))
+        line = dict(text=t, cx=cx, baseline=base, size=z, fill=st['fill'], stroke=max(2, round(STYLE['stroke'] * z / 64)))
+        if left is not None: line['left'] = left
+        if st.get('fills'): line['fills'] = st['fills']
         if z < 0.7 * STYLE['size']: line['axes'] = [12, 100, 450, 0]
         T['lines'].append(line); prev = z
     return T
@@ -163,6 +195,48 @@ def until_end(cw, after, until):
         if best[0] == 1: break
     if best[0] < 0.6: return None, f'"until" words not found: {until}'
     return cw[best[1]]['e'], None
+
+
+def reveal_frames(block, cw, kind='word'):
+    """Frame each on-screen word appears: when it is said in the cut (cw: the cut's words with times), between the
+    block's in and out frames. Words not said are spaced between their neighbours. The first word is up from the
+    block's first frame (the cover frame never starts empty). kind 'row': a row appears with its first word."""
+    toks, row_of = [], []
+    for i, ln in enumerate(block['lines']):
+        for w in ln['text'].split(): toks.append(w); row_of.append(i)
+    if not toks: return []
+    f_in, f_out = block['in'], block['out']
+    A, own = [], []
+    for i, t in enumerate(toks):
+        for x in words(t): A.append(x); own.append(i)
+    B, bt = [], []
+    for w in cw:
+        if w['s'] * FPS > f_out + 15: break
+        if w['e'] * FPS < f_in - 15: continue
+        for x in words(w['w']): B.append(x); bt.append(w['s'])
+    at = [None] * len(toks)
+    for blk in difflib.SequenceMatcher(None, A, B, autojunk=False).get_matching_blocks():
+        for k in range(blk.size):
+            i = own[blk.a + k]
+            if at[i] is None: at[i] = round(bt[blk.b + k] * FPS)
+    known = [i for i, v in enumerate(at) if v is not None]
+    if not known:                                          # nothing said: spread over the first 60% of the time it's up
+        step = max(1, round((f_out - f_in) * 0.6 / max(1, len(toks) - 1))) if len(toks) > 1 else 0
+        at = [f_in + i * step for i in range(len(toks))]
+    else:
+        for i in range(len(toks)):
+            if at[i] is not None: continue
+            lo = max((j for j in known if j < i), default=None); hi = min((j for j in known if j > i), default=None)
+            if lo is not None and hi is not None: at[i] = round(at[lo] + (at[hi] - at[lo]) * (i - lo) / (hi - lo))
+            elif lo is not None: at[i] = at[lo] + 8 * (i - lo)
+            else: at[i] = at[hi]
+    at[0] = f_in; out = []
+    for v in at: out.append(min(f_out, max(out[-1] if out else f_in, v)))
+    if kind == 'row':
+        first = {}
+        for i, r in enumerate(row_of): first.setdefault(r, out[i])
+        out = [first[r] for r in row_of]
+    return out
 
 
 def first_sentence(s):
@@ -272,6 +346,9 @@ def apply(d, scripts):
                 else: end += 0.3
                 f_out = min(spec['frames'] - 1, max(MIN_FRAMES, round(end * FPS)) - 1)
                 spec['title'] = styled_title(s['text'], 0, f_out) if styled(s['text']) else title(s['text'], 0, f_out)
+                if s.get('reveal'):
+                    spec['title']['reveal'] = reveal_frames(spec['title'], cw, s['reveal'])
+                    info['reveal'] = s['reveal']
                 info['text'] = plain(s['text']); info['until_s'] = round((f_out + 1) / FPS, 2); info['why'] = why
                 if len(spec['title']['lines']) > 2 and not styled(s['text']): info['why'] = 'three lines: may reach the top of the head'
     json.dump(spec, open(P('cut.json'), 'w'))
@@ -284,7 +361,8 @@ def main():
     opt = dict((a[2:].split('=', 1) + [''])[:2] for a in sys.argv[1:] if a.startswith('--'))
     scripts = [s for p in args for s in parse(read_doc(p), os.path.basename(p))]
     if 'video' not in opt:
-        for s in scripts: print(f"- hook: {s['hook']}\n  text: {s['text'] or '(none)'}")
+        for s in scripts: print(f"- hook: {s['hook']}\n  text: {s['text'] or '(none)'}"
+                               + (f"\n  reveal: {s['reveal']}" if s.get('reveal') else ''))
         print(f'{len(scripts)} scripts'); return
     from captions import kept_words
     d = opt['video']

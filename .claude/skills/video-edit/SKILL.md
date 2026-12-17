@@ -1,6 +1,6 @@
 ---
 name: video-edit
-description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Level 4 (built): overlays (screenshots, recordings, logos, b-roll cutaways) placed on the words, picked from his B-roll and campaign-assets catalog. Zooms, SFX and text animations are not built yet; say so rather than improvising them.
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Level 4 (built): overlays (screenshots, recordings, logos, b-roll cutaways) placed on the words, picked from his B-roll and campaign-assets catalog. Level 5 (built): text that pops on word by word as it's said, and a logo that pops in and docks in a corner. Zooms and SFX are not built yet; say so rather than improvising them.
 ---
 
 # Video edit (level 1: dead space + best take; level 2: captions; level 3: hook text from his scripts; script-matched hook × body × CTA assembly)
@@ -179,7 +179,17 @@ The same catalog also holds every campaign's `Assets and Overlays` files (rows w
 - **A new campaign:** the first time he asks for an edit for a brand that isn't in `CAMPAIGNS.md`, list its `Assets and Overlays` folder (campaigns root folder id `1fjZbHHJ9m6u9O0TRGfMoXvUn_F9dvtfd`; folder names in the list must start with `Campaigns/`, e.g. `Campaigns/Trybe/Brand`), then scan, sheet, describe and commit as above. Only that folder: a whole campaign tree is mostly drafts.
 - Campaigns end in about a month. When one moves to `_Archive` in Drive, rescan so the folder path updates; nothing needs deleting.
 
+## Text animations and logo pop (level 5, built)
+
+Copy these when the reference reel or the brief shows them:
+- **Hook text, word by word:** add `Hook text reveal: word` (or `row`) to the hook script. Each word pops on as it's said in the cut, and the first word is up from the first frame.
+- **Text mid-video** (for example "YOU FILM." then "VUGOLA EDITS."): in the overlay plan, use `{"at": "You film", "text": "{size=110}YOU {teal}FILM.", "reveal": "word"}`. The words come from the brief or script, never your own. One text block is on screen at a time: each one goes off when the next comes on.
+- **Per-word colour:** put a colour tag in front of a word (`{teal}FILM.`). `cream` and `teal` are the @kuracreates reel's colours.
+- **Logo pop and dock:** on a logo overlay, `"pop": true` scales it in with an overshoot, and `"dock": "corner"` shrinks it into the top right beside the head when it goes off. It stays there to the end of the video, or until the `dock_until` words.
+- Look at frames of each animation before delivering.
+- Details: `pipeline/README.md`, "Level 5".
+
 ## Not built yet
 
-Zooms and punch-ins, SFX and text animations are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
+Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
 If asked for these, say they're the next levels and offer to build them, rather than faking them.

@@ -66,8 +66,11 @@ def run(cmd, log):
 
 def add_captions(res, fast):
     """Captioned copy of the cut (captions.py): <name>_captions.mp4 next to <name>_cut.mp4."""
-    d = os.path.dirname(res['out'])
-    run(PY + [os.path.join(HERE, 'captions.py'), d] + (['--fast'] if fast else []), os.path.join(d, 'log.txt'))
+    d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f)
+    keep = []      # cutaways over the face fool the face check: with overlays, keep the caption line placed before them
+    if json.load(open(P('cut.json'))).get('overlays') and os.path.exists(P('captions.json')):
+        keep = [f"--baseline={json.load(open(P('captions.json')))['baseline']}"]
+    run(PY + [os.path.join(HERE, 'captions.py'), d] + keep + (['--fast'] if fast else []), P('log.txt'))
     c = json.load(open(os.path.join(d, 'captions.json')))
     res.update(out_captions=os.path.join(d, f"{res['name']}_captions.mp4"), caption_note=c['note'], caption_y=c['baseline'])
     json.dump(res, open(os.path.join(d, 'result.json'), 'w'), indent=1)
