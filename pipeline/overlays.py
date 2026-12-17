@@ -160,11 +160,12 @@ def apply(d, plan):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     d, plan = os.path.abspath(args[0]), json.load(open(args[1]))
-    rows = apply(d, plan)
+    dry = '--dry' in sys.argv
+    rows = place(d, plan)[1] if dry else apply(d, plan)   # a dry run only reports: it never touches cut.json
     for r in rows:
         print(f"{r.get('on', '-'):>6} → {r.get('off', '-'):<6} {r.get('slot', ''):5} {r['src']:<34} \"{r['at']}\""
               + (f"  ⚑ {r['problem']}" if r.get('problem') else ''))
-    if '--dry' in sys.argv: return
+    if dry: return
     res = json.load(open(os.path.join(d, 'result.json')))
     subprocess.run([sys.executable, '-I', os.path.join(HERE, 'render.py'), os.path.join(d, 'cut.json'), res['out'], '--fast'], check=True)
     cap = os.path.join(d, 'captions.json')
