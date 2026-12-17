@@ -19,7 +19,9 @@ A plan says, per section, the words that start it, what goes behind him and wher
 - bg:    an image, a video (cover-cropped to 1080x1920, played from `start` at `speed`, last frame held),
          a colour "#RRGGBB", "drive:<id>" from the B-roll catalog, or "keep" (his own background, no cut-out).
 - fit:   "contain" to show the whole image, centred, on a fill colour (`fill`, default the colour of its top-left
-         corner): a square logo on its own brand colour. Default "cover".
+         corner): a square logo on its own brand colour. Default "cover". With contain, `size` is its width as a
+         fraction of the frame (default 0.8) and `center_y` where its centre sits (default 0.5; 0.25 puts a logo
+         in the top half so a cut-out below doesn't cover it).
 - crop:  [x, y, w, h] fractions of the background source to use before it is cover-cropped (e.g. the top of a
          profile screenshot).
 - face:  where his cut-out sits (his whole 1080x1920 frame is scaled, so the hard bottom edge of a small
@@ -183,14 +185,15 @@ def resolve(d, plan):
     return secs, rows
 
 
-def contain(img, fill=None, width=0.8):
-    """The whole image, `width` of the frame wide (or as tall as fits), centred on a solid fill."""
+def contain(img, fill=None, width=0.8, cy=0.5):
+    """The whole image, `width` of the frame wide (or as tall as fits), its centre at `cy` of the frame height,
+    on a solid fill."""
     h, w = img.shape[:2]
     c = np.array([int(fill[i:i + 2], 16) for i in (1, 3, 5)], np.float32) if fill else img[2, 2].astype(np.float32)
     out = np.empty((H, W, 3), np.float32); out[:] = c
     k = min(W * width / w, H * 0.8 / h); nw, nh = round(w * k), round(h * k)
     r = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LANCZOS4)
-    x0, y0 = (W - nw) // 2, (H - nh) // 2; out[y0:y0 + nh, x0:x0 + nw] = r
+    x0, y0 = (W - nw) // 2, min(H - nh, max(0, round(H * cy - nh / 2))); out[y0:y0 + nh, x0:x0 + nw] = r
     return out
 
 
@@ -219,7 +222,7 @@ class Background:
             if s.get('crop'):
                 h, w = im.shape[:2]; cx, cy, cwf, chf = s['crop']
                 im = im[round(h * cy):round(h * (cy + chf)), round(w * cx):round(w * (cx + cwf))]
-            self.still = contain(im, s.get('fill')) if s.get('fit') == 'contain' else cover(im).astype(np.float32)
+            self.still = contain(im, s.get('fill'), float(s.get('size', 0.8)), float(s.get('center_y', 0.5))) if s.get('fit') == 'contain' else cover(im).astype(np.float32)
         else:
             self.gen = self.video_frames()
 
