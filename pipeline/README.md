@@ -110,10 +110,12 @@ retakes can't be seen; per-burst they can.
    - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
    - A line that is the opening of a later one also counts, by words or by letters ("…making content" → "…making money with content", "and build your plane" → "and build you a plan…").
      The opening-match only applies when both lines start with the same word, so a short step isn't swallowed by a later line that merely shares letters ("open Claude" ≠ "now Claude and OpenArt are connected").
+     If the first words differ only because a brand name was misheard differently in each take, the opening match is made from the second word on, when the line has 4+ words and those words match at least 0.75 ("jogba can build a schedule" → "jobbot can build a scheduled task every single week", JogBot Dec 2026).
 4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
    - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
    - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
    - or the fragment is 1–2 words, transcribed with confidence under 0.5, and the next line starts within 1 s ("bye gay" → "I hate gatekeeping").
+   - or the fragment is 3+ words, cut off mid-word, and everything before its last word is the opening of the next line ("and submit the roo-" → "and submit the removal request for me", JogBot Dec 2026).
 5. **Restarts inside a line:** an immediately repeated phrase inside one burst keeps only its last copy.
    - It handles "you then, you then, you're then going…" and "he's going to be messaging you, he's going to be messaging you throughout the day".
    - A single repeated word is only cut if it's a function word ("it's it's"), not "very very".
@@ -123,6 +125,7 @@ retakes can't be seen; per-burst they can.
      - Trigger: a pause that tightening cut out falls inside one transcribed word. Only those lines are re-heard (≈7 lines and ~40 s extra on a 3-min raw).
      - Each piece is transcribed on its own, padded 0.15 s into the silence around it but never into a neighbouring piece. Without padding, a bare 0.7 s piece came back as "something like that"; prompting with the line text instead made short pieces "hear" the whole line and faked restarts.
      - If the next piece opens with the last 2+ words of a piece (75% exact, rest near-identical), those words are cut; if that's the whole piece, the piece goes. Last take wins.
+     - A short piece (3–5 words) that matches the next piece's opening except for its last word is a cut-off start, and goes ("write the rig-" → "write the exact removal request…", JogBot Dec 2026).
      - `--no-hidden` turns it off. Found on the "first millionaire" video (Dec 2026); it matched the hand fix exactly and changed nothing else in that video.
 6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
    - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.
@@ -265,6 +268,7 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Cutaways, two looks:** `full` fills the frame (the tech-UGC look). The source is cropped from the centre to 9:16 and scaled to 1080×1920; before this, a tall phone recording, 1180×2556, was fitted by height and left a 194 px strip of his face on the right. `center` is the influencer look, a card inside 80% × 80% of the frame, centred, with 40 px rounded corners. The corners are an alpha mask drawn once and alphamerged before the padding. A plan-level `"cutaway": "center"|"fill"` switches every cutaway at once. Cutaways in either slot never overlap each other. If a `full` overlay has `blur` boxes, it gets a ⚑, because the crop moves them.
   **Tested** on IMG_7055 (Vugola "Please. Just. Post."): 5 cutaways rendered both ways and checked frame by frame.
 - **Recut:** `batch.py --recut` places the stored plan (`overlays.json`) again on the new cut.
+- **Memory:** the single-pass render decodes the raw once and trims every kept segment from that one stream (segments are in time order). It used to open the raw once per segment; each input then decoded its whole segment up front and held it until concat reached it. A 46-segment cut of a 1080p60 raw peaked at 12.6 GB that way, and with full-frame cutaways the render was killed. Now it peaks at 1.7 GB, and the output is identical frame for frame (JogBot, Dec 2026). Overlay recordings shot on an iPhone at 1080p60 HEVC are worth converting first to 1080×1920 30 fps H.264 (`ffmpeg -vf scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30`).
 - **Captions:** re-rendered at the stored caption height, because the overlays would confuse the face check.
 
 **Tested** on IMG_7054 (Vugola / SideShift): 15 overlays (7 images, 8 recordings; one recording used twice, from 3 s and from 36.5 s, to skip the wait), all placed on their words; frames checked at each one.
