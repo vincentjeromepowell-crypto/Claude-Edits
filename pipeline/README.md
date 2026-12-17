@@ -322,6 +322,18 @@ python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json           # 
 one on its words; the matte holds his beanie, hands and the mic; hook text and captions drawn over the composite.
 Not built: zooms or moves on the backgrounds, transitions (the reference cuts hard), a shadow or outline on the cut-out.
 
+## Backgrounds from Pinterest (`pinterest.py`) and music (`sounds.py`)
+
+- `pinterest.py search "<description>" OUTDIR [-n 12]`: Pinterest's own search resource (no login), portrait pins first,
+  downloaded from i.pinimg.com with a numbered `sheet.jpg` to pick from and `pins.json` (pin links). Lifestyle
+  backgrounds come from here, not his own photos or AI images (his call, Dec 2026: brand videos, not his life).
+  Needs www.pinterest.com and i.pinimg.com allowed.
+- `sounds.py add | find | list | path | mix`: songs ripped from TikTok / Reels (Tokscript), catalogued in
+  `sounds/catalog.json` (+ `CATALOG.md`), audio cached in `output/_sounds/`. `mix` puts a song under the cut:
+  `cut.json` "music" (+ `music.json` for recuts); `render.py` loudness-matches it to his voice (the raw's LUFS) and
+  applies the volume, so 0.18 lands ~15-18 dB under him whatever the song's mastering (measured -18.1 dB on IMG_7056),
+  with a 1.5 s fade-out. The greenscreen composite is made without the music, so the song is mixed once, on top.
+
 ## Overnight runner
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.

@@ -96,6 +96,9 @@ def recut(res, fast, scripts=None):
     if os.path.exists(P('greenscreen.json')):  # the cut changed: matte and composite again (cut.json lost its "base")
         g = json.load(open(P('greenscreen.json')))
         res['greenscreen'] = greenscreen.apply(d, g['plan'], g.get('key', 'auto'), g.get('kind', 'hq'))[0]
+    if os.path.exists(P('music.json')):    # the cut changed: keep the song under it
+        spec = json.load(open(P('cut.json'))); spec['music'] = json.load(open(P('music.json')))
+        json.dump(spec, open(P('cut.json'), 'w'))
     run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
     spec = json.load(open(P('cut.json')))
     res.update(cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),

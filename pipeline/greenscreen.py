@@ -93,7 +93,7 @@ def clean_aroll(d, spec, fast=True):
     if os.path.exists(out) and os.path.exists(tag) and open(tag).read() == h: return out
     bare = dict(spec, title=dict(spec['title'], lines=[], emoji=None, reveal=None), texts=[], overlays=[], images=[],
                 videos=[], stickers=[], captions=dict(spec['captions'], cues=[]))
-    for k in ('caption_track', 'base'): bare.pop(k, None)
+    for k in ('caption_track', 'base', 'music'): bare.pop(k, None)
     sp = os.path.join(d, 'aroll.json'); json.dump(bare, open(sp, 'w'))
     subprocess.run([sys.executable, '-I', os.path.join(HERE, 'render.py'), sp, out] + (['--fast'] if fast else []),
                    check=True, stdout=subprocess.DEVNULL)
