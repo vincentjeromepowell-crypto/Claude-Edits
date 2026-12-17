@@ -37,6 +37,8 @@ def sim(a, b):
     if not ca: return 0
     full = difflib.SequenceMatcher(None, A, B).ratio()
     same_first = difflib.SequenceMatcher(None, A[0], B[0]).ratio() >= 0.65 if A and B else False  # a false start opens the same way
+    if not same_first and len(A) >= 4 and len(A) < len(B):   # first word misheard differently each take: "jogba can build" ~ "jobbot can build"
+        same_first = difflib.SequenceMatcher(None, A[1:], B[1:len(A)]).ratio() >= 0.75
     pre = max(difflib.SequenceMatcher(None, A, B[:len(A)]).ratio(),
               difflib.SequenceMatcher(None, a, b[:len(a)]).ratio()) if len(A) < len(B) and same_first else 0
     shared = sum(1 for x in ca if x in cb or any(difflib.SequenceMatcher(None, x, y).ratio() > .8 for y in cb)) / len(ca)
@@ -68,8 +70,9 @@ for i, it in enumerate(items):
             pairs = [' '.join(head[q:q + 2]) for q in range(len(head) - 1)]
             rejoin = tail and content(tail) and any(difflib.SequenceMatcher(None, tail, x).ratio() > .8 for x in pairs)
             mumble = it['n'] <= 2 and it['conf'] < 0.5 and b['s'] - it['e'] < 1.0   # "bye gay" -> "i hate gatekeeping"
-            if same_open or rejoin or mumble:
-                it.update(keep=False, why=f'false start of #{b["k"]} (' + (f'picks up again at "{tail}"' if rejoin else f'same opening, conf {it["conf"]:.2f}' if same_open else f'mumbled, conf {it["conf"]:.2f}') + ')'); break
+            cutoff = len(A) >= 3 and A[:-1] == b['text'].split()[:len(A) - 1] and len(b['text'].split()) > len(A)   # "and submit the roo-" -> "and submit the removal request"
+            if same_open or rejoin or mumble or cutoff:
+                it.update(keep=False, why=f'false start of #{b["k"]} (' + (f'picks up again at "{tail}"' if rejoin else f'cut off mid-word, restarted' if cutoff else f'same opening, conf {it["conf"]:.2f}' if same_open else f'mumbled, conf {it["conf"]:.2f}') + ')'); break
 
 # snap edges to the quietest 10 ms within +-60 ms
 wf = wave.open(WAV); sr = wf.getframerate(); a = np.frombuffer(wf.readframes(wf.getnframes()), np.int16).astype(np.float32)
