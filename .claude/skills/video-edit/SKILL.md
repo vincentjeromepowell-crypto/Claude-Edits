@@ -154,7 +154,10 @@ Everything in his `_B Roll` Drive folder is in `broll/catalog.json` (readable co
 
 - **Find a clip:** `python3 -I pipeline/catalog.py find payout proof` (words from the line he says). Read the description and use note before picking: they say which seconds are usable and what to blur.
 - **Use it:** in an overlay plan, `"src": "drive:<id>"`. It downloads once into `output/_broll/`. Set `start` from the use note and copy the `blur` boxes.
-- **Full-screen cutaway** (a vertical clip over his face while he keeps talking): `"slot": "full"`. Use these sparingly, only where the reference cuts away too. This slot has been placed in a dry run but not rendered yet; check the first render.
+- **Cutaways** (a screen recording or clip over his face while he keeps talking). Use them only where the reference cuts away too. There are two looks, and the campaign decides which:
+  - **Fill** (`"slot": "full"`), the tech-UGC default. The clip is enlarged until it fills the whole 1080×1920 frame, and the overflow is cropped from the centre. A tall phone recording loses a little at the top and bottom (the status bar). Never leave it narrower than the frame with his face showing beside it.
+  - **Centered card** (`"slot": "center"`), for influencer and lifestyle posts. The clip sits as a rounded card in the middle, fitting inside 80% × 80% of the frame with 40 px corners, and his video stays visible around it. This was measured on the @bonsanemera London reel.
+  - Put `"cutaway": "center"` (or `"fill"`) at the top of the plan to switch every cutaway at once. If the reference shows which look it uses, copy it. If it doesn't and the brand isn't tech UGC, ask him.
 - **Payout and earnings screens:** always blur company names (the catalog says where).
 - **When he adds files:** list the `_B Roll` folder with the Drive connector (`'<_B Roll id>' in ancestors`, folder id `1cH1_OMd93MEgCyDInH_pEFXojYwAF6ha`), write `[{id, folder, name, mime, size}]` to a file, and run `catalog.py scan LIST.json <scratch dir>`. It only downloads files it hasn't seen. Then `catalog.py sheets <scratch dir>`, look at each new sheet, write `desc`, `tags`, `use` and `blur` into `catalog.json`, run `catalog.py md`, and commit.
 - Never put GPS or places from file metadata in the catalog; only the date.

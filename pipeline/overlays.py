@@ -14,7 +14,11 @@ A plan says, for each overlay, the words said when it appears and the file to sh
 - until:  words whose end takes it off. Default: the end of the `at` words + 0.4 s, at least 1.5 s on screen,
           and never past the next overlay in the same slot.
 - slot:   card (phone screenshot, top-left), wide (a less tall card, top-left), logo (square, right of the head),
-          full (a vertical clip over the whole frame: a b-roll cutaway; his voice keeps playing).
+          full (a cutaway over the whole frame, his voice keeps playing: the clip is enlarged until it fills
+          1080x1920 and the overflow is cropped from the centre; the tech-UGC look),
+          center (a cutaway as a rounded card in the middle, his video still visible around it: the influencer
+          look, measured on the @bonsanemera London reel: fits in 80% x 80% of the frame, centred, 40 px corners).
+          A plan's "cutaway": "center" turns every full into center (and "fill" every center into full).
           Default: logo for a small square image, wide for anything wider than 3:4, else card.
 - start / speed: for a recording, where to start in it (s) and how fast to play it. A recording shorter than
           its time on screen holds its last frame.
@@ -41,7 +45,9 @@ FPS = 30
 SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
              wide=dict(x=41, y=293, w=410, maxh=600),
              logo=dict(x=760, y=410, w=205, maxh=205),
-             full=dict(x=0, y=0, w=1080, maxh=1920))
+             full=dict(x=0, y=0, w=1080, maxh=1920),
+             center=dict(x=108, y=192, w=864, maxh=1536))
+FRAME_W, FRAME_H, RADIUS = 1080, 1920, 40
 TAIL, MIN_ON = 0.4, 1.5
 
 
@@ -128,19 +134,35 @@ def place(d, plan):
             cx, cy, cwf, chf = o['crop']; w, h = round(w * cwf), round(h * chf)
         slot = o.get('slot') or ('logo' if (not is_video(src) and abs(w - h) < 0.1 * w and w <= 800) else
                                  'wide' if w / h > 0.75 else 'card')
+        style = plan.get('cutaway')
+        if style == 'center' and slot == 'full': slot = 'center'
+        if style == 'fill' and slot == 'center': slot = 'full'
+        crop = o.get('crop')
         S = dict(SLOTS[slot], **{k: o[k] for k in ('x', 'y', 'w') if k in o})
         if 'w' in o: S['maxh'] = 1500
-        ow = S['w']; oh = round(ow * h / w)
-        if oh > S['maxh']: oh = S['maxh']; ow = round(oh * w / h)
-        ow += ow % 2; oh += oh % 2
+        if slot == 'full':                 # fill the frame: crop the overflow from the centre (fractions of the source)
+            cx, cy, cwf, chf = crop or (0, 0, 1, 1)
+            want = FRAME_W / FRAME_H
+            if w / h < want: k = (w / want) / h; cy, chf = cy + chf * (1 - k) / 2, chf * k
+            elif w / h > want: k = (h * want) / w; cx, cwf = cx + cwf * (1 - k) / 2, cwf * k
+            crop = [round(v, 5) for v in (cx, cy, cwf, chf)]
+            if o.get('blur'): row['problem'] = 'full slot crops the source: check the blur boxes still cover'
+            ow, oh = FRAME_W, FRAME_H
+        else:
+            ow = S['w']; oh = round(ow * h / w)
+            if oh > S['maxh']: oh = S['maxh']; ow = round(oh * w / h)
+            ow += ow % 2; oh += oh % 2
+        if slot == 'center':
+            S['x'], S['y'] = (FRAME_W - ow) // 2, (FRAME_H - oh) // 2
         items.append(dict(src=os.path.abspath(src), video=is_video(src), slot=slot, x=S['x'], y=S['y'], w=ow, h=oh,
-                          crop=o.get('crop'), blur=o.get('blur'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
+                          radius=o.get('radius', RADIUS if slot == 'center' else 0), crop=crop, blur=o.get('blur'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
                           **{'in': round(t0 * FPS), 'out': min(frames - 1, round(t1 * FPS))}))
         rows.append(dict(row, slot=slot, on=round(t0, 2), off=round(t1, 2), said=' '.join(x['w'] for x in cw[a:b + 1]),
                          **({'problem': row['problem']} if 'problem' in row else {})))
     # never past the next overlay in the same slot
     for i, it in enumerate(items):
-        nxt = [j['in'] for j in items[i + 1:] if j['slot'] == it['slot'] and j['in'] > it['in']]
+        same = lambda a, b: a == b or {a, b} == {'full', 'center'}      # cutaways share one slot
+        nxt = [j['in'] for j in items[i + 1:] if same(j['slot'], it['slot']) and j['in'] > it['in']]
         if nxt and it['out'] >= min(nxt): it['out'] = min(nxt) - 1
     for r, it in zip([r for r in rows if 'slot' in r], items):
         r['off'] = round((it['out'] + 1) / FPS, 2)
