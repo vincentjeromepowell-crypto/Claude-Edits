@@ -172,6 +172,8 @@ def md():
         use = r.get('use', '')
         if r.get('blur'):
             use += f" **Blur:** {r['blur']}"
+        if r.get('notes'):
+            use += f" {r['notes']}"
         if r.get('dup_of'):
             use = f"copy of {r['dup_of']}"
         cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')

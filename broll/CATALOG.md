@@ -94,13 +94,13 @@
 
 | File | Shows | Length | Use | Id |
 |---|---|---|---|---|
-| copy_98BE2104-BAF2-432F-8BEA-2D18CB18768B.mov | Seattle trip montage already cut together (29 s): Ben Paris restaurant sign, lamp, chandelier, bookshelf, table with a woman reading the menu, door | 29.2 s | use whole as a travel montage, or pick shots **Blur:** a woman (his companion) is in frame around 23 s | `1e8w-I569uKfZ_o-ASjgMaP5sruwhAQ1a` |
+| copy_98BE2104-BAF2-432F-8BEA-2D18CB18768B.mov | Seattle trip montage already cut together (29 s): Ben Paris restaurant sign, lamp, chandelier, bookshelf, table with his wife reading the menu, door | 29.2 s | use whole as a travel montage, or pick shots His wife is in frame (Seattle trip); fine to use. | `1e8w-I569uKfZ_o-ASjgMaP5sruwhAQ1a` |
 | IMG_5452.MOV | Low-angle selfie in downtown Seattle, beanie, red shirt, grey coat, skyscrapers behind, turning slowly | 6.7 s | full-screen b-roll | `1AdmknPkj1dHnBrMJlTPZXavQTPhqNfI3` |
 | IMG_5453.MOV | Camera at ground level by a building: legs walk past, street with cars and people walking, grey day; ends tumbling | 18.8 s | use 4-16 s | `1t0d3O80g0R1ajbe13qjf2fmVJDsAxS-A` |
 | IMG_5454.MOV | Street on a grey day, pans up to the Pike Place "PUBLIC MARKET" sign | 4.6 s | full-screen b-roll; reveal | `1kW8yaHTtptGzjEBA2nkj26ZSQ-tMrTI7` |
 | IMG_5455.MOV | Brunch A-frame sign (Chef Joe Brunch) on the sidewalk, people walking past | 6.7 s | full-screen b-roll | `1xuwvHXfIXr2AORW8ZpBLnUbCilbgfGq9` |
 | IMG_5456.MOV | El Callejón Restaurant & Bar sign on a brick building | 2.5 s | short | `1qfk85_eO-0aZSuLqv5TbxEk2Jubjq9c1` |
-| IMG_5457.MOV | Restaurant entrance with OPEN sign: a person in a black jacket and jeans walks in the door | 5.9 s | full-screen b-roll **Blur:** a person (his companion?) from behind | `1eO8KjT-xkgFxB7dvc1THFfaCQaj9URb_` |
+| IMG_5457.MOV | Restaurant entrance with OPEN sign: someone in a black jacket and jeans (probably his wife) walks in the door | 5.9 s | full-screen b-roll His wife is in frame (Seattle trip); fine to use. | `1eO8KjT-xkgFxB7dvc1THFfaCQaj9URb_` |
 | IMG_5458.MOV | Close-up pan over a Chef Joe Peruvian brunch menu with food photos | 6.5 s | full-screen b-roll | `1vVq7kDEViZHIuAvHzCKgzWDhauqNroIB` |
 | IMG_5459.MOV | Book "Private Gardens of the Pacific Northwest" on a wooden table | 4.3 s | filler | `1b3XtDFTcFeuF8WAICjwLQw73bN6HCQGQ` |
 | IMG_5460.MOV | Wall decorated with old door knobs and lock plates | 6.1 s | filler | `1K1ZB5zvsTZeXFT7gG2IhryEcEZim3Wxc` |
@@ -112,8 +112,8 @@
 | IMG_5466.MOV | Bookshelf with red books and a silver globe lamp | 5.6 s | filler | `1AGXAdPFvHqFxLR7HvkBuk-8p7ET8PcFV` |
 | IMG_5467.MOV | Fireplace with flames, red stocking hanging | 3.6 s | full-screen b-roll | `13ipuokEY7KVVLBnsg37dPkerix9jEHA2` |
 | IMG_5468.MOV | Glowing orange globe lamp and a Christmas wreath by the window | 4.1 s | filler | `1JDSWEOtMVqX1pP19F1qqDiI2jFFZtFwj` |
-| IMG_5469.MOV | Restaurant table: menu in focus, a woman reading a menu across the table | 8.9 s | full-screen b-roll **Blur:** a woman's face (his companion) | `1WDQWOdIr1eVopGT_0fOdXz0DaYgWK8zk` |
-| IMG_5470.MOV | Water glass with red flowers on the table, pulls focus to a woman reading the menu | 5.3 s | full-screen b-roll **Blur:** a woman's face (his companion) | `1zD3EpIGU1Ym34IjbzbtJqnDwzQ89DjjG` |
+| IMG_5469.MOV | Restaurant table: menu in focus, his wife reading a menu across the table | 8.9 s | full-screen b-roll His wife is in frame (Seattle trip); fine to use. | `1WDQWOdIr1eVopGT_0fOdXz0DaYgWK8zk` |
+| IMG_5470.MOV | Water glass with red flowers on the table, pulls focus to his wife reading the menu | 5.3 s | full-screen b-roll His wife is in frame (Seattle trip); fine to use. | `1zD3EpIGU1Ym34IjbzbtJqnDwzQ89DjjG` |
 | IMG_5471.MOV | Water being poured into a glass, flowers on the table | 4.3 s | full-screen b-roll | `12Q56pv61rIMqMMo1om49GAm82Uzql_Er` |
 | IMG_5473.MOV | Brunch food close-ups: butter, yogurt parfait with granola and berries, jam | 4.8 s | full-screen b-roll | `1E7tgH97XLSPoJjOEYiciLKbg2juMBt5S` |
 | IMG_5474.MOV | Brunch plate close-up: toast, scrambled eggs, bacon, potatoes | 4.9 s | full-screen b-roll | `1tP6YfnsNQ_Po0Fx5taB5oAOm0JS6wav1` |
