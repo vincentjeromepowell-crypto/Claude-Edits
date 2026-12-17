@@ -79,7 +79,14 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 
 ## Reference reel (when he gives one)
 
-The edit copies the reference. Its hook text goes on **word for word**, never one of your own, and also never one from an editing doc that differs from the reel. Its overlays are the list of what to show.
+The edit copies the reference's look: hook sizes, colours, hold time and overlay layout. Its overlays are the list of what to show.
+
+**Which hook words go on screen, in this order:**
+1. **The brief or the script doc.** If either gives the on-screen hook text, those words go on word for word, even where they differ from the reel. Tech UGC brands almost always say what hook text they want. Example: "Please. Just. Post." went on over the reel's "PLEASE START POSTING" (Dec 2026).
+2. **The reference reel's text,** word for word, only when neither the brief nor the script gives any.
+3. **No hook text** when none of them gives any. Say so.
+
+Never make up hook text or reword a hook. A made-up hook is what went wrong in an earlier revision.
 
 1. **Get it.** Use Tokscript: `get_instagram_transcript` / `get_tiktok_transcript` for the words with times, and `download_video` for the file. Download that link with curl into its own new folder in the scratchpad; the Claude-Edits environment allows `api.tokscript.com`.
 2. **Measure it.** Run `python3 -I pipeline/reference.py REF.mp4 <scratch dir>`. It writes `hook.jpg` (the first 8 s), `sheet.jpg` (a frame every 2 s) and `reference.json`. It prints each hook row's size and colour and when the hook goes off, plus a script block to fill in.
@@ -87,7 +94,7 @@ The edit copies the reference. Its hook text goes on **word for word**, never on
    - The hook text, exactly as on screen: capitals, symbols, brackets.
    - Every overlay in `sheet.jpg`: what it shows (a screenshot, an app listing, a logo, a payout), the words said when it's up (from the transcript at that time), and where it sits.
    - Anything the pipeline doesn't do yet (zooms, sound effects, animated text). Say so before editing, not after.
-4. **Write the hook script.** Use the printed block: his own spoken hook, the reference's words per row with the printed `{size colour}` tags, and `Hook text until:` the reference's words at the printed off time. Then run `batch.py … --scripts=<that file>`.
+4. **Write the hook script.** Use the printed block: his own spoken hook, the hook words per row (the brief's or script's if they give them, else the reference's) with the printed `{size colour}` tags, and `Hook text until:` the reference's words at the printed off time. Then run `batch.py … --scripts=<that file>`.
    Example: the $90/hr reel measured 76 / 69 green / 37 px, off at ~16.5 s (by hand: 75 / 73 / 39, off at "one to two hours a day").
 5. **Map his lines to the reference's overlays.** For each overlay in the reference, find the line in *his* cut that says the same thing, and the file of his that shows it. Then:
    - look in the B-roll catalog first (below); only what isn't there is missing;
@@ -154,7 +161,10 @@ Everything in his `_B Roll` Drive folder is in `broll/catalog.json` (readable co
 
 - **Find a clip:** `python3 -I pipeline/catalog.py find payout proof` (words from the line he says). Read the description and use note before picking: they say which seconds are usable and what to blur.
 - **Use it:** in an overlay plan, `"src": "drive:<id>"`. It downloads once into `output/_broll/`. Set `start` from the use note and copy the `blur` boxes.
-- **Full-screen cutaway** (a vertical clip over his face while he keeps talking): `"slot": "full"`. Use these sparingly, only where the reference cuts away too. This slot has been placed in a dry run but not rendered yet; check the first render.
+- **Cutaways** (a screen recording or clip over his face while he keeps talking). Use them only where the reference cuts away too. There are two looks, and the campaign decides which:
+  - **Fill** (`"slot": "full"`), the tech-UGC default. The clip is enlarged until it fills the whole 1080×1920 frame, and the overflow is cropped from the centre. A tall phone recording loses a little at the top and bottom (the status bar). Never leave it narrower than the frame with his face showing beside it.
+  - **Centered card** (`"slot": "center"`), for influencer and lifestyle posts. The clip sits as a rounded card in the middle, fitting inside 80% × 80% of the frame with 40 px corners, and his video stays visible around it. This was measured on the @bonsanemera London reel.
+  - Put `"cutaway": "center"` (or `"fill"`) at the top of the plan to switch every cutaway at once. If the reference shows which look it uses, copy it. If it doesn't and the brand isn't tech UGC, ask him.
 - **Payout and earnings screens:** always blur company names (the catalog says where).
 - **When he adds files:** list the `_B Roll` folder with the Drive connector (`'<_B Roll id>' in ancestors`, folder id `1cH1_OMd93MEgCyDInH_pEFXojYwAF6ha`), write `[{id, folder, name, mime, size}]` to a file, and run `catalog.py scan LIST.json <scratch dir>`. It only downloads files it hasn't seen. Then `catalog.py sheets <scratch dir>`, look at each new sheet, write `desc`, `tags`, `use` and `blur` into `catalog.json`, run `catalog.py md`, and commit.
 - Never put GPS or places from file metadata in the catalog; only the date.

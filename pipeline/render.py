@@ -12,6 +12,13 @@ W, H, FPS = 1080, 1920, 30
 N = spec['frames']
 
 # ---------- text rendering (same routine the font fit used) ----------
+def rounded_mask(w, h, r):
+    """White rounded rectangle on black, w x h: the alpha of a centred cutaway card."""
+    m = Image.new('L', (w * 4, h * 4), 0)                                # drawn 4x and scaled down: smooth corners
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w * 4 - 1, h * 4 - 1], radius=r * 4, fill=255)
+    return m.resize((w, h), Image.LANCZOS)
+
+
 def text_layer(text, font, size, track, stroke, cx, baseline, axes=None, fill='white'):
     f = ImageFont.truetype(font, size)
     if axes: f.set_variation_by_axes(axes)
@@ -144,6 +151,13 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
                       f"[b{i}_{j}a][b{i}_{j}c]overlay=main_w*{bx}:main_h*{by}[b{i}_{j}]")
             src_lbl, head = f"[b{i}_{j}]", ''
         pre = head + tail
+        if o.get('radius'):                # rounded corners: a mask drawn once, merged as alpha (last frame repeats)
+            mp = OUT + f'.mask{i}.png'; rounded_mask(o['w'], o['h'], o['radius']).save(mp)
+            cmd += ['-i', mp]; k += 1
+            sc = tail.split(',tpad=')                      # mask before the padding, so it lines up with the clip
+            fl.append(f"{src_lbl}{head}{sc[0]}[rr{i}];[{k}:v]format=gray[mk{i}];[rr{i}][mk{i}]alphamerge"
+                      + (f",tpad={sc[1]}" if len(sc) > 1 else '') + f"[rq{i}]")
+            src_lbl, pre = f"[rq{i}]", 'null'
         fl.append(f"{src_lbl}{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
                   f":eof_action=repeat:format=auto[v_o{i}]")
         cur, k = f'v_o{i}', k + 1
