@@ -23,7 +23,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 **Captions (level 2, optional):** add `--captions` to `batch.py`, or run `python3 -I pipeline/captions.py output/<batch>/<video>` on a finished cut.
 - It writes `<name>_captions.mp4` and a `.srt` next to the clean cut.
 - The words come from re-transcribing the cut. The style is his editor's: 3 words max, numbers spelled out.
-- The line sits just under his face (y = 981), with room above the head for on-screen text and below for graphics. If his chin is lower, it moves down and notes it.
+- The line sits at chest height: 290 px below his chin (about y = 1230), with room above the head for on-screen text. If that would fall outside y = 1150–1380 (TikTok's own UI is below), it's held at the limit and noted.
 - Captions are a taste call per campaign. In the overnight runner they follow `captions` / `captions_by_folder` in `pipeline/overnight.json` (`both`, `captions-only`, `off`); see `pipeline/OVERNIGHT.md`.
 - When delivering, tell him to skim the captioned copy: the speech model can mishear a word.
 - Details: `pipeline/README.md`, "Level 2".

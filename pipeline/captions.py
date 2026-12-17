@@ -13,15 +13,16 @@ VIDEO_DIR is one video's folder from batch.py (it holds chunks.json, cut.json an
 
 The style (pipeline/README.md, "The style, as numbers"):
   - TikTok Sans (opsz 18, wdth 105, wght 460), 59 px, tracking -2.5 px, white with a 4 px black outline;
-  - centered, one line, baseline y = 981: just under the face, leaving the top for on-screen text
-    and the band under the captions (y ~1020 down) for overlays;
+  - centered, one line, at chest height: baseline about 290 px below the chin (y ~1230 for his usual
+    framing), leaving the top for on-screen text and overlays. (The Sideshift reference sat just under
+    the face at y = 981; he asked for chest height after the $90/hr edit.)
   - at most 3 words, a new caption after a comma or full stop, each caption up until the next starts;
   - numbers spelled out ("two hundred dollars", "twenty twenty seven").
 Your editor's Sideshift captions follow exactly these rules.
 
-Placement follows the face: if the face sits lower than in the Sideshift framing (camera closer),
-the captions move down just far enough to clear the chin, at most to y = 1150. A video where even that
-isn't enough is flagged, and so is one where no face is found.
+Placement follows the face: the baseline goes CHEST px below where the chin sits lowest, kept between
+y = 1150 and 1380 (lower runs into TikTok's own buttons and description). A video that hits either limit is
+flagged, and so is one where no face is found (captions then sit at y = 1230).
 """
 import sys, os, re, shutil, json, subprocess, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
@@ -29,10 +30,10 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, FPS = 1080, 1920, 30
 STYLE = dict(font='/usr/local/share/fonts/edit/TikTokSans-standard.ttf', size=59, track=-2.5, stroke=4,
-             cx=540, baseline=981, axes=[18, 105, 460, 0])
+             cx=540, baseline=1230, axes=[18, 105, 460, 0])
 MAX_WORDS, MAX_WIDTH = 3, 1000          # one line, and never wider than the frame allows
-LOWEST = 1150                           # lowest baseline when moving down to clear the chin
-CLEAR = 70                              # baseline at least this far below the bottom of the face box
+CHEST = 290                             # baseline this far below the bottom of the face box: chest height
+HIGHEST, LOWEST = 1150, 1380            # keep the line between these (below 1380: TikTok's own UI)
 FACE_MODEL = os.path.join(HERE, 'assets', 'face_detection_yunet_2023mar.onnx')
 
 # ---------------- numbers → words ----------------
@@ -201,10 +202,10 @@ def place(video, frames):
     fb = face_bottom(video, frames)
     if fb is None:
         return STYLE['baseline'], fb, 'no face found: captions at the standard height, check they sit right'
-    want = fb + CLEAR
-    if want <= STYLE['baseline']: return STYLE['baseline'], fb, ''
-    if want <= LOWEST: return int(want), fb, f'framed closer than usual: captions moved down to y={int(want)} to clear the chin'
-    return LOWEST, fb, 'face is very low in frame: captions may touch the chin'
+    want = int(fb + CHEST)
+    if want < HIGHEST: return HIGHEST, fb, f'face is high in frame: captions held at y={HIGHEST}, check they read as chest height'
+    if want > LOWEST: return LOWEST, fb, f'face is very low in frame: captions held at y={LOWEST}, check they clear the chin'
+    return want, fb, ''
 
 
 # ---------------- drawing ----------------
