@@ -113,9 +113,9 @@ def scan(listfile, work):
         print(f"[{k}/{len(items)}] {it['folder']}/{it['name']}: {r.get('kind')} {r.get('seconds', '')}s "
               f"{r.get('w', '')}x{r.get('h', '')}", flush=True)
         save(list(rows.values()))
-    # same size and length in another place = a copy
+    # same size and length in another place = a copy; the _B Roll file counts as the original
     seen = {}
-    for r in sorted(rows.values(), key=lambda r: (r['folder'], r['name'])):
+    for r in sorted(rows.values(), key=lambda r: (r['folder'].startswith('Campaigns/'), r['folder'], r['name'])):
         key = (r.get('bytes'), r.get('seconds'))
         r.pop('dup_of', None)
         if r.get('bytes') and key in seen:
@@ -154,32 +154,40 @@ def sheets(work, per=8):
 
 
 def md():
-    rows = load()
-    out = ['# B-roll catalog', '',
-           f'{sum(1 for r in rows if not r.get("dup_of"))} files in the `_B Roll` Drive folder, described from frames of each one. '
-           'Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. '
-           'In an overlay plan use `"src": "drive:<id>"`.', '']
-    folder = None
-    for r in rows:
-        if r['folder'] != folder:
-            folder = r['folder']
-            out += ['', f'## {folder}', '', '| File | Shows | Length | Use | Id |', '|---|---|---|---|---|']
-        if r.get('kind') == 'google-vids':
+    """broll/CATALOG.md for the _B Roll folder, broll/CAMPAIGNS.md for campaign Assets and Overlays."""
+    every = load()
+    pages = [('CATALOG.md', 'B-roll catalog', [r for r in every if not r['folder'].startswith('Campaigns/')],
+              'files in the `_B Roll` Drive folder'),
+             ('CAMPAIGNS.md', 'Campaign assets catalog', [r for r in every if r['folder'].startswith('Campaigns/')],
+              "files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out)")]
+    cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
+    for fname, title, rows, what in pages:
+        if not rows:
             continue
-        size = f"{r['seconds']} s" if r.get('seconds') else 'image'
-        if r.get('shape') and r['shape'] != 'vertical':
-            size += f", {r['shape']}"
-        use = r.get('use', '')
-        if r.get('blur'):
-            use += f" **Blur:** {r['blur']}"
-        if r.get('notes'):
-            use += f" {r['notes']}"
-        if r.get('dup_of'):
-            use = f"copy of {r['dup_of']}"
-        cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
-        out.append(f"| {cell(r['name'])} | {cell(r.get('desc', ''))} | {size} | {cell(use)} | `{r['id']}` |")
-    with open(os.path.join(os.path.dirname(CATALOG), 'CATALOG.md'), 'w') as f:
-        f.write('\n'.join(out) + '\n')
+        out = [f'# {title}', '',
+               f'{sum(1 for r in rows if not r.get("dup_of"))} {what}, described from frames of each one. '
+               'Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. '
+               'In an overlay plan use `"src": "drive:<id>"`.', '']
+        folder = None
+        for r in rows:
+            if r['folder'] != folder:
+                folder = r['folder']
+                out += ['', f"## {folder.replace('Campaigns/', '')}", '', '| File | Shows | Length | Use | Id |', '|---|---|---|---|---|']
+            if r.get('kind') == 'google-vids':
+                continue
+            size = f"{r['seconds']} s" if r.get('seconds') else 'image' if r.get('kind') == 'image' else r.get('kind', '')
+            if r.get('shape') and r['shape'] != 'vertical':
+                size += f", {r['shape']}"
+            use = r.get('use', '')
+            if r.get('blur'):
+                use += f" **Blur:** {r['blur']}"
+            if r.get('notes'):
+                use += f"; {r['notes']}"
+            if r.get('dup_of'):
+                use = f"copy of {r['dup_of']}"
+            out.append(f"| {cell(r['name'])} | {cell(r.get('desc', ''))} | {size} | {cell(use)} | `{r['id']}` |")
+        with open(os.path.join(os.path.dirname(CATALOG), fname), 'w') as f:
+            f.write('\n'.join(out) + '\n')
 
 
 def find(words):
