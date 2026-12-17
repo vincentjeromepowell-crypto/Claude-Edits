@@ -21,7 +21,7 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 - **Color:** A-roll only, per-channel `R×0.991+1.2, G×1.010−1.1, B×0.997+4.0` (a slight cool shift). Overlays are not graded.
 - **Captions:** TikTok Sans variable font (opsz 18, wdth 105, wght 460), 59 px, tracking −2.5 px.
   - White fill with a 4 px black outline.
-  - Centered at x = 540, baseline at y = 981, one line of 2–4 words.
+  - Centered at x = 540, one line of 2–4 words, at chest height (baseline 290 px below the chin, y ≈ 1230 in his usual framing). The Sideshift reference had it just under the face (y = 981); Vincent asked for chest height after the $90/hr edit.
   - Each caption stays up until the next one starts.
   - Numbers are spelled out ("two hundred dollars", "twenty twenty seven").
 - **Hook title:** TikTok Sans (opsz 12, wdth 100, wght 540), 64 px, 3–4 px outline, two lines at baselines 275 and 344, followed by one emoji. It's on screen only for the first cut (frames 0–76).
@@ -185,10 +185,11 @@ python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + capt
 
 - **Words:** the finished cut is re-transcribed with faster-whisper `large-v3-turbo` (about 15 s for a 45 s cut; the model is a 1.6 GB download on first use), so the captions say what is in the cut and not what was cut out. Numbers are spelled out the way Vincent says them ("thirty two", "twenty twenty seven", "fifty thousand dollars").
 - **Cues:** at most 3 words, a new cue after `, . ! ? ; :`, each cue up until the next one starts, nothing wider than 1000 px.
-- **Layout:** the Sideshift layout. The caption line sits just under the face (baseline y = 981), which leaves:
+- **Layout:** the caption line sits at chest height (baseline 290 px below the chin), which leaves:
   - y ≈ 275–345 above the head for on-screen text, clear of the TikTok/IG top bar;
-  - y ≈ 1020 down for overlays and graphics, clear of the captions.
-- **Face check:** a face detector (YuNet, `assets/face_detection_yunet_2023mar.onnx`, MIT) reads a frame every ~2 s (7 to 40 frames) and takes the 90th percentile of the face-box bottom, so the line clears the chin where it sits lowest. (It used the median of 7 frames until IMG_7054: the chin sat at ~950 for the first half and ~840 after, and the median put the first half's captions on the chin.) If the chin comes within 70 px of the caption line (framed closer, or sitting lower), the line moves down, at most to y = 1150, and the cut gets a note. With no face found (screen recordings, voiceovers), the captions stay at 981 and the note says so.
+  - the upper left beside the head for overlays (card, wide and logo slots), clear of the captions.
+  Kept between y = 1150 and 1380 so it stays clear of TikTok's buttons and description at the bottom.
+- **Face check:** a face detector (YuNet, `assets/face_detection_yunet_2023mar.onnx`, MIT) reads a frame every ~2 s (7 to 40 frames) and takes the 90th percentile of the face-box bottom, so the line clears the chin where it sits lowest. (It used the median of 7 frames until IMG_7054: the chin sat at ~950 for the first half and ~840 after, and the median put the first half's captions on the chin.) The baseline goes 290 px below that point. If that lands above 1150 or below 1380, it's held at the limit and the cut gets a note. With no face found (screen recordings, voiceovers), the captions sit at 1230 and the note says so. On IMG_7054 the chin sits at 937, so the line lands at 1227, where he circled.
 - **Timing:** each caption is drawn once as a PNG. A numbered image sequence (one link per video frame) is overlaid in the same single encode as the cut, so caption n is on screen for exactly its frames. On the Sideshift cut, all 78 caption changes land on the exact frame.
 - **Outputs:** `<name>_captions.mp4`, `<name>.srt` (to restyle in CapCut if a brand wants a different look), `captions.json` (cues, baseline, note).
 - **Known limit:** the speech model occasionally mishears a word (on the Sideshift cut: "five-figure money" for "five-figure months"). Skim the captioned copy before it goes out.
