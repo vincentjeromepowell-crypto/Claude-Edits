@@ -125,6 +125,7 @@ retakes can't be seen; per-burst they can.
      - Trigger: a pause that tightening cut out falls inside one transcribed word. Only those lines are re-heard (≈7 lines and ~40 s extra on a 3-min raw).
      - Each piece is transcribed on its own, padded 0.15 s into the silence around it but never into a neighbouring piece. Without padding, a bare 0.7 s piece came back as "something like that"; prompting with the line text instead made short pieces "hear" the whole line and faked restarts.
      - If the next piece opens with the last 2+ words of a piece (75% exact, rest near-identical), those words are cut; if that's the whole piece, the piece goes. Last take wins.
+     - A short piece (3–5 words) that matches the next piece's opening except for its last word is a cut-off start, and goes ("write the rig-" → "write the exact removal request…", JogBot Dec 2026).
      - `--no-hidden` turns it off. Found on the "first millionaire" video (Dec 2026); it matched the hand fix exactly and changed nothing else in that video.
 6. **Tight pacing (0.1 s rule, default `--gap=0.1`):** inside every kept line, any silence over 0.1 s is cut down to 0.1 s (0.04 s before the next sound, 0.06 s after the last).
    - **What counts as silence is judged against the speaker's own voice:** anything 20 dB under their typical word loudness, and never within 8 dB of the room noise.

@@ -200,6 +200,9 @@ def hidden_restarts(it, pieces):
                 notes.append(f'cut hidden restart "{" ".join(A[-L:])}"')
                 out[i] = None if L == len(A) else (pieces[i][0], heard[i][-L][1] - 0.02)
                 break
+        else:   # a short piece cut off mid-line, restarted from its start: "write the rig-" → "write the exact removal request"
+            if out[i] and 3 <= len(A) <= 5 and len(B) > len(A) and A[:-1] == B[:len(A) - 1] and A[-1] != B[len(A) - 1]:
+                notes.append(f'cut hidden false start "{" ".join(A)}"'); out[i] = None
     return [p for p in out if p], notes
 
 segs = []; dropped_bits = 0.0
