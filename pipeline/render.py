@@ -253,15 +253,29 @@ if layers and all(z == 1 for _, _, z, _ in layers) and not spec['videos'] and no
 segs = spec['segments']; src = spec['main']
 if not layers and not spec['videos'] and not spec.get('aroll_color'):
     cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
+    starts = [s.get('vstart', s['start']) for s in segs]
+    one_input = all(b >= a + d['dur'] for a, b, d in zip(starts, starts[1:], segs))   # segments in time order, no overlap
+    if one_input:
+        # One decoder for the whole raw, each segment trimmed from it. One input per segment (below) made every
+        # input decode its whole segment up front and queue it until concat got there: 46 segments of a 1080p60
+        # raw peaked at 12.6 GB, and a few full-frame cutaways on top got the render killed for memory.
+        cmd += ['-i', src]; N = len(segs)
+        fl.append(f"[0:v]split={N}" + ''.join(f'[s{i}]' for i in range(N)))
+        fl.append(f"[0:a]asplit={N}" + ''.join(f'[t{i}]' for i in range(N)))
     for i, s in enumerate(segs):
         n = round(s['dur'] * 30); vs = s.get('vstart', s['start']); as_ = s.get('astart', vs)
-        cmd += ['-ss', f'{vs:.5f}', '-t', f'{s["dur"] + 0.2:.5f}', '-i', src]
-        fl.append(f"[{i}:v]fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
-        fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"   # 4 ms fades: no clicks at cuts
-                  f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
+        if one_input:
+            fl.append(f"[s{i}]trim=start={vs:.5f}:end={vs + s['dur'] + 0.2:.5f},setpts=PTS-STARTPTS,fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
+            fl.append(f"[t{i}]atrim=start={as_:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"
+                      f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
+        else:
+            cmd += ['-ss', f'{vs:.5f}', '-t', f'{s["dur"] + 0.2:.5f}', '-i', src]
+            fl.append(f"[{i}:v]fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
+            fl.append(f"[{i}:a]atrim=start={as_ - vs:.5f}:duration={n / 30:.5f},asetpts=PTS-STARTPTS,"   # 4 ms fades: no clicks at cuts
+                      f"afade=t=in:d=0.004,afade=t=out:st={n / 30 - 0.004:.5f}:d=0.004[a{i}]")
         cat.append(f"[v{i}][a{i}]")
     fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
-    fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', len(segs)     # frame n has pts n: overlays line up by frame
+    fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', (1 if one_input else len(segs))   # frame n has pts n: overlays line up by frame
     for i, o in enumerate(spec.get('overlays', [])):   # overlays.py: screenshots / recordings / logos, under captions and title
         if not o['video'] and (o.get('pop') or o.get('dock')):
             continue                                       # drawn as stills below, on top of the cutaways

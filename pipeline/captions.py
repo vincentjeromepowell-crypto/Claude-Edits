@@ -137,7 +137,8 @@ def merge_split(words):
     """The transcriber splits "$50,000" → "$50" ",000" and "five-figure" → "five" "-figure": join them back."""
     out = []
     for w in words:
-        if out and (re.match(r'^[,.]\d', w['w']) and re.search(r'\d$', out[-1]['w']) or w['w'].startswith('-')):
+        if out and (re.match(r'^[,.]\d', w['w']) and re.search(r'\d$', out[-1]['w']) or w['w'].startswith('-')
+                    or re.match(r'^\.[a-z]{2,4}\b', w['w'], re.I)):   # a domain ending: "jogbot" ".ai." → "jogbot.ai."
             out[-1] = dict(out[-1], w=out[-1]['w'] + w['w'], e=w['e'])
         else:
             out.append(dict(w))
