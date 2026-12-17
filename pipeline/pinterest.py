@@ -26,16 +26,28 @@ def curl(url, out=None, headers=()):
     return r.stdout
 
 
-def search(query, n=25):
-    """Pins for a query: [dict(id, link, title, w, h, url)] from Pinterest's own search resource (no login)."""
-    data = json.dumps({'options': {'query': query, 'scope': 'pins', 'page_size': max(25, n), 'rs': 'typed'}, 'context': {}})
+def page(query, bookmark=None):
+    """One page of search results and the bookmark for the next page."""
+    opts = {'query': query, 'scope': 'pins', 'page_size': 25, 'rs': 'typed'}
+    if bookmark: opts['bookmarks'] = [bookmark]
     src = '/search/pins/?q=' + urllib.parse.quote(query)
     url = ('https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=' + urllib.parse.quote(src)
-           + '&data=' + urllib.parse.quote(data))
+           + '&data=' + urllib.parse.quote(json.dumps({'options': opts, 'context': {}})))
     j = json.loads(curl(url, headers=['Accept: application/json', 'X-Requested-With: XMLHttpRequest',
                                       'X-Pinterest-PWS-Handler: www/search/[scope].js']))
-    res = j.get('resource_response', {}).get('data', {})
-    items = res.get('results', res) if isinstance(res, dict) else res
+    rr = j.get('resource_response', {}); res = rr.get('data', {})
+    items = res.get('results', []) if isinstance(res, dict) else (res or [])
+    bm = rr.get('bookmark') or (j.get('resource', {}).get('options', {}).get('bookmarks') or [None])[0]
+    return items, (bm if bm and bm != '-end-' else None)
+
+
+def search(query, n=25):
+    """Pins for a query: [dict(id, link, title, w, h, url, video)] from Pinterest's own search resource (no login),
+    paging until there are n or the results run out."""
+    items, bm, seen = [], None, 0
+    while seen < 6:
+        got, bm = page(query, bm); items += got; seen += 1
+        if not bm or sum(1 for p in items if isinstance(p, dict) and p.get('images') and not p.get('videos')) >= n: break
     pins = []
     for p in items or []:
         if not isinstance(p, dict) or not p.get('images'): continue
