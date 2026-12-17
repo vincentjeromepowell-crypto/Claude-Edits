@@ -19,6 +19,130 @@ def rounded_mask(w, h, r):
     return m.resize((w, h), Image.LANCZOS)
 
 
+# ---------- animated text and images: a list of stills, each on screen for its own frames ----------
+POP = [0.8, 1.1]                     # a word's first two frames, then full size (a quick pop with overshoot)
+LOGO_POP = [0.3, 0.65, 1.0, 1.12, 1.04]
+
+
+def word_spans(text, f, track):
+    """[(word, x offset from the line's left, width)] laid out exactly as text_layer does (per-letter tracking)."""
+    tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+    ws = [tmp.textlength(ch, font=f) for ch in text]
+    tw = sum(ws) + track * (len(text) - 1)
+    spans, x, cur = [], 0.0, None
+    for ch, w in zip(text, ws):
+        if ch == ' ':
+            if cur: spans.append(cur); cur = None
+        else:
+            if cur is None: cur = [ch, x, 0.0]
+            else: cur[0] += ch
+            cur[2] = x + w - cur[1]
+        x += w + track
+    if cur: spans.append(cur)
+    return [tuple(c) for c in spans], tw
+
+
+def block_words(B):
+    """Every word of a text block: dict(text, x, baseline, size, fill, stroke, axes), in reading order."""
+    out = []
+    for ln in B['lines']:
+        size = ln.get('size', B['size']); axes = ln.get('axes', B.get('axes'))
+        f = ImageFont.truetype(B['font'], size)
+        if axes: f.set_variation_by_axes(axes)
+        spans, tw = word_spans(ln['text'], f, B['track'])
+        left = ln['left'] if 'left' in ln else ln['cx'] - tw / 2
+        fills = ln.get('fills') or [ln.get('fill', 'white')] * len(spans)
+        for (t, x, w), fill in zip(spans, fills):
+            out.append(dict(text=t, x=left + x, w=w, baseline=ln['baseline'] + B.get('dy', 0), size=size, fill=fill,
+                            stroke=ln.get('stroke', B['stroke']), axes=axes))
+    return out
+
+
+def draw_words(B, ws, scales):
+    """RGBA canvas with the words ws drawn, word i at scales[i] around its centre; outlines under all fills."""
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    for p in (0, 1):
+        for w, sc in zip(ws, scales):
+            size = max(4, round(w['size'] * sc))
+            f = ImageFont.truetype(B['font'], size)
+            if w['axes']: f.set_variation_by_axes(w['axes'])
+            d = ImageDraw.Draw(im); tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+            cw = [tmp.textlength(ch, font=f) for ch in w['text']]; tw = sum(cw) + B['track'] * (len(cw) - 1)
+            cx = w['x'] + w['w'] / 2; cy = w['baseline'] - 0.36 * w['size']
+            x = cx - tw / 2; base = cy + 0.36 * w['size'] * sc
+            st = max(1, round(w['stroke'] * sc))
+            for ch, chw in zip(w['text'], cw):
+                if p == 0: d.text((x, base), ch, font=f, fill='black', stroke_width=st, stroke_fill='black', anchor='ls')
+                else: d.text((x, base), ch, font=f, fill=w['fill'], anchor='ls')
+                x += chw + B['track']
+    return np.asarray(im)
+
+
+def text_states(B):
+    """[(first frame, last frame, layer)] for a text block: all at once, or word by word (B['reveal']: a frame per
+    word) with each new word popping in."""
+    ws = block_words(B); n = len(ws)
+    if not n: return []
+    emo = emoji_layer(B['emoji']['char'], B['emoji']['box'], B['emoji']['stroke']) if B.get('emoji') else None
+    rv = B.get('reveal') or [B['in']] * n
+    times = sorted(set(rv)); out = []
+    for gi, t in enumerate(times):
+        nxt = times[gi + 1] if gi + 1 < len(times) else B['out'] + 1
+        shown = [i for i in range(n) if rv[i] <= t]
+        new = {i for i in range(n) if rv[i] == t}
+        pops = POP if (t > B['in'] and B.get('reveal')) else []
+        steps = [(t + k, t + k, sc) for k, sc in enumerate(pops) if t + k < nxt] + [(t + len(pops), nxt - 1, 1.0)]
+        for a, b, sc in steps:
+            if b < a: continue
+            L = crop_layer(draw_words(B, [ws[i] for i in shown], [sc if i in new else 1.0 for i in shown]))
+            if emo and len(shown) == n:          # the emoji comes with the last word
+                L = merge_layers([L, emo])
+            out.append((a, min(b, B['out']), L))
+    return out
+
+
+def merge_layers(ls):
+    canvas = np.zeros((H, W, 4), np.float32)
+    for x, y, L in ls:
+        h, w = L.shape[:2]; x0, y0 = max(x, 0), max(y, 0); x1, y1 = min(x + w, W), min(y + h, H)
+        if x1 <= x0 or y1 <= y0: continue
+        Ls = L[y0 - y:y1 - y, x0 - x:x1 - x]; a = Ls[:, :, 3:4] / 255.0; c = canvas[y0:y1, x0:x1]; ca = c[:, :, 3:4] / 255.0
+        oa = a + ca * (1 - a)
+        c[:, :, :3] = np.where(oa > 0, (Ls[:, :, :3] * a + c[:, :, :3] * ca * (1 - a)) / np.maximum(oa, 1e-6), 0)
+        c[:, :, 3:4] = oa * 255
+    return crop_layer(canvas)
+
+
+def image_states(o):
+    """[(first frame, last frame, layer)] for an image overlay that pops in and/or docks into a corner."""
+    im = Image.open(o['src']).convert('RGBA')
+    if o.get('crop'):
+        cx, cy, cw, ch = o['crop']; im = im.crop((round(im.width * cx), round(im.height * cy),
+                                                  round(im.width * (cx + cw)), round(im.height * (cy + ch))))
+    def at(x, y, w, h):
+        w, h = max(2, round(w)), max(2, round(h))
+        r = im.resize((w, h), Image.LANCZOS)
+        if o.get('radius'): r.putalpha(Image.fromarray(np.minimum(np.asarray(r.getchannel('A')), np.asarray(rounded_mask(w, h, round(o['radius'] * w / o['w']))))))
+        return (round(x), round(y), np.asarray(r).astype(np.float32))
+    x, y, w, h = o['x'], o['y'], o['w'], o['h']; out = []
+    cxy = (x + w / 2, y + h / 2)
+    pops = LOGO_POP if o.get('pop') else []
+    for k, sc in enumerate(pops):
+        if o['in'] + k > o['out']: break
+        out.append((o['in'] + k, o['in'] + k, at(cxy[0] - w * sc / 2, cxy[1] - h * sc / 2, w * sc, h * sc)))
+    if o['in'] + len(pops) <= o['out']: out.append((o['in'] + len(pops), o['out'], at(x, y, w, h)))
+    D = o.get('dock')
+    if D:
+        n = 8
+        for k in range(1, n + 1):
+            f = o['out'] + k
+            if f > D['out']: break
+            e = (k / n) ** 2 * (3 - 2 * k / n)                                 # smoothstep
+            mix = lambda a, b: a + (b - a) * e
+            out.append((f, f if k < n else D['out'], at(mix(x, D['x']), mix(y, D['y']), mix(w, D['w']), mix(h, D['h']))))
+    return out
+
+
 def text_layer(text, font, size, track, stroke, cx, baseline, axes=None, fill='white'):
     f = ImageFont.truetype(font, size)
     if axes: f.set_variation_by_axes(axes)
@@ -74,6 +198,10 @@ def image_layer(path, x, y, w, h):
 # ---------- build static layers ----------
 layers = []  # (first_frame, last_frame, z, layer or callable)
 T = spec['title']
+STATES = []                          # animated stills: (first, last, layer), drawn after the media overlays
+if T['lines'] and (T.get('reveal') or any(ln.get('fills') for ln in T['lines'])):
+    STATES += text_states(T); T = dict(T, lines=[], emoji=None)
+for B in spec.get('texts', []): STATES += text_states(B)
 for ln in T['lines']:
     layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], ln.get('size', T['size']), T['track'], ln.get('stroke', T['stroke']),
                                                                ln['cx'], ln['baseline'] + T.get('dy', 0), ln.get('axes', T.get('axes')), ln.get('fill', 'white')))))
@@ -135,6 +263,8 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
     fl.append(''.join(cat) + f"concat=n={len(segs)}:v=1:a=1[vc][a]")
     fl.append("[vc]settb=1/30,setpts=N[v_0]"); cur, k = 'v_0', len(segs)     # frame n has pts n: overlays line up by frame
     for i, o in enumerate(spec.get('overlays', [])):   # overlays.py: screenshots / recordings / logos, under captions and title
+        if not o['video'] and (o.get('pop') or o.get('dock')):
+            continue                                       # drawn as stills below, on top of the cutaways
         crop = ''
         if o.get('crop'):
             cx, cy, cw, ch = o['crop']; crop = f'crop=iw*{cw}:ih*{ch}:iw*{cx}:ih*{cy},'
@@ -161,6 +291,12 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         fl.append(f"{src_lbl}{pre}[ov{i}];[{cur}][ov{i}]overlay={o['x']}:{o['y']}:enable='between(n,{o['in']},{o['out']})'"
                   f":eof_action=repeat:format=auto[v_o{i}]")
         cur, k = f'v_o{i}', k + 1
+    anim = [s_ for o in spec.get('overlays', []) if not o['video'] and (o.get('pop') or o.get('dock')) for s_ in image_states(o)]
+    for j, (a, b, (x, y, L)) in enumerate(anim):     # logo pop / dock frames, over the cutaways, under the captions
+        pth = OUT + f'.still_a{j}.png'; Image.fromarray(np.clip(L, 0, 255).astype(np.uint8), 'RGBA').save(pth)
+        cmd += ['-i', pth]
+        fl.append(f"[{k}:v]format=rgba[sa{j}];[{cur}][sa{j}]overlay={x}:{y}:enable='between(n,{a},{b})':format=auto[v_sa{j}]")
+        cur, k = f'v_sa{j}', k + 1
     if spec.get('caption_track'):        # captions.py: pre-drawn caption images, one per video frame
         cmd += ['-framerate', '30', '-i', spec['caption_track']]
         fl.append(f"[{k}:v]format=rgba,settb=1/30,setpts=N[cap];[{cur}][cap]overlay=0:0:eof_action=pass:format=auto[v_c]")
@@ -169,6 +305,11 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         cmd += ['-i', TITLE_PNG]
         fl.append(f"[{k}:v]format=rgba[ttl];[{cur}][ttl]overlay=0:0:enable='between(n,{T['in']},{T['out']})':format=auto[v_t]")
         cur, k = 'v_t', k + 1
+    for j, (a, b, (x, y, L)) in enumerate(STATES):   # word-by-word / coloured text, on top of everything
+        pth = OUT + f'.still_t{j}.png'; Image.fromarray(np.clip(L, 0, 255).astype(np.uint8), 'RGBA').save(pth)
+        cmd += ['-i', pth]
+        fl.append(f"[{k}:v]format=rgba[st{j}];[{cur}][st{j}]overlay={x}:{y}:enable='between(n,{a},{b})':format=auto[v_st{j}]")
+        cur, k = f'v_st{j}', k + 1
     fl.append(f"[{cur}]null[v]")
     open(OUT + '.f.txt', 'w').write(';\n'.join(fl))
     cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
@@ -176,6 +317,7 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
             '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '44100', '-movflags', '+faststart', OUT]
     subprocess.run(cmd, check=True); print('done', OUT, '(direct)'); sys.exit()
 
+layers += [(a_, b_, 1, L_) for a_, b_, L_ in STATES]   # the frame-by-frame path draws the text stills as layers
 # ---------- A-roll ----------
 segs = spec['segments']; src = spec['main']
 fv = []; fa = []; vi = []; ai = []

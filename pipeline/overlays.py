@@ -26,6 +26,13 @@ A plan says, for each overlay, the words said when it appears and the file to sh
 - blur:   [[x, y, w, h], ...] boxes to blur, as fractions of the (cropped) source: company names on a payout
           screen, emails, account numbers. A box stays put, so for a scrolling list blur the whole column.
 - x, y, w: place and size it yourself instead of the slot's (w in px; height follows the source).
+- text (instead of src): on-screen words in the hook-text syntax ('{size=110}YOU {teal}FILM.', rows split with ' / ',
+          colour tags in front of a word colour that word). y: first baseline (default 300, above the head),
+          cx: centre (540), or x: left-align at x. reveal: "word" (each word pops on as it's said) or "row".
+- pop:    true: an image scales in with a small overshoot (5 frames) instead of cutting on.
+- dock:   "corner" or {"x", "y", "w"}: when the image goes off it shrinks into that spot (8 frames) and stays there,
+          until the "dock_until" words or the end of the video. "corner" is top right, 120 px, at (920, 400):
+          beside the head, under any hook text, clear of the top bar and the right-side buttons. A text block that overlaps it gets a ⚑.
 - src "drive:<id>": a file from the B-roll catalog (broll/catalog.json, `catalog.py find`), downloaded once
           into output/_broll/.
 
@@ -39,7 +46,7 @@ import sys, os, json, subprocess, difflib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from hooktext import words  # noqa: E402
+from hooktext import words, styled_title, reveal_frames, reveal_kind, STYLE  # noqa: E402
 
 FPS = 30
 SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
@@ -49,6 +56,7 @@ SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
              center=dict(x=108, y=192, w=864, maxh=1536))
 FRAME_W, FRAME_H, RADIUS = 1080, 1920, 40
 TAIL, MIN_ON = 0.4, 1.5
+DOCK = dict(x=920, y=400, w=120)
 
 
 def source_size(path):
@@ -104,13 +112,41 @@ def find(cw, phrase, frm):
     return None
 
 
+def off_after(cw, i):
+    """When an overlay held "until" word i goes off: 0.2 s after it, but never into the next word said
+    (a cutaway that ran on covered "YOU FILM." for 0.2 s on IMG_7055)."""
+    t = cw[i]['e'] + 0.2
+    nxt = cw[i + 1]['s'] if i + 1 < len(cw) and cw[i + 1]['s'] > cw[i]['e'] else None
+    return min(t, nxt - 0.14) if nxt is not None else t     # the next overlay comes on 0.1 s before its words
+
+
 def place(d, plan):
     """Resolve the plan against the cut in folder d. Returns (overlays for the render spec, report rows)."""
     spec = json.load(open(os.path.join(d, 'cut.json')))
     frames = spec['frames']; cw = cut_words(d)
     base = plan.get('assets', '')
-    items, rows, pos = [], [], 0
+    items, rows, texts, pos = [], [], [], 0
     for o in plan['overlays']:
+        if 'text' in o:
+            row = dict(at=o['at'], src='text: ' + o['text'])
+            hit = find(cw, o['at'], pos) or find(cw, o['at'], 0)
+            if hit is None:
+                rows.append(dict(row, problem='words not said in the cut')); continue
+            a, b = hit; pos = a
+            t0 = max(0.0, cw[a]['s'] - 0.1); t1 = cw[b]['e'] + TAIL
+            if o.get('until'):
+                u = find(cw, o['until'], a)
+                if u: t1 = off_after(cw, u[1])
+                else: row['problem'] = '"until" words not found; default length used'
+            t1 = max(t1, t0 + MIN_ON)
+            f0, f1 = round(t0 * FPS), min(frames - 1, round(t1 * FPS))
+            B = styled_title(o['text'], f0, f1, top=o.get('y', 300), cx=o.get('cx', 540), left=o.get('x'))
+            kind = reveal_kind(o.get('reveal', ''))
+            if kind: B['reveal'] = reveal_frames(B, cw, kind)
+            texts.append(B)
+            rows.append(dict(row, slot='text', on=round(t0, 2), off=round((f1 + 1) / FPS, 2),
+                             said=' '.join(x['w'] for x in cw[a:b + 1]), **({'problem': row['problem']} if 'problem' in row else {})))
+            continue
         src = from_drive(o['src']) if o['src'].startswith('drive:') else \
             o['src'] if os.path.isabs(o['src']) else os.path.join(base, o['src'])
         row = dict(at=o['at'], src=o['src'])
@@ -126,7 +162,7 @@ def place(d, plan):
         t1 = cw[b]['e'] + TAIL
         if o.get('until'):
             u = find(cw, o['until'], a)
-            if u: t1 = cw[u[1]]['e'] + 0.2
+            if u: t1 = off_after(cw, u[1])
             else: row['problem'] = '"until" words not found; default length used'
         t1 = max(t1, t0 + MIN_ON)
         w, h = source_size(src)
@@ -154,7 +190,17 @@ def place(d, plan):
             ow += ow % 2; oh += oh % 2
         if slot == 'center':
             S['x'], S['y'] = (FRAME_W - ow) // 2, (FRAME_H - oh) // 2
-        items.append(dict(src=os.path.abspath(src), video=is_video(src), slot=slot, x=S['x'], y=S['y'], w=ow, h=oh,
+        anim = {}
+        if o.get('pop') and not is_video(src): anim['pop'] = True
+        if o.get('dock') and not is_video(src):
+            D = dict(DOCK) if o['dock'] == 'corner' else dict(DOCK, **o['dock'])
+            D['h'] = round(D['w'] * oh / ow); D['out'] = frames - 1
+            if o.get('dock_until'):
+                u = find(cw, o['dock_until'], a)
+                if u: D['out'] = min(frames - 1, round((cw[u[1]]['e'] + 0.2) * FPS))
+                else: row['problem'] = '"dock_until" words not found; docked to the end'
+            anim['dock'] = D
+        items.append(dict(src=os.path.abspath(src), video=is_video(src), slot=slot, x=S['x'], y=S['y'], w=ow, h=oh, **anim,
                           radius=o.get('radius', RADIUS if slot == 'center' else 0), crop=crop, blur=o.get('blur'), start=float(o.get('start', 0)), speed=float(o.get('speed', 1)),
                           **{'in': round(t0 * FPS), 'out': min(frames - 1, round(t1 * FPS))}))
         rows.append(dict(row, slot=slot, on=round(t0, 2), off=round(t1, 2), said=' '.join(x['w'] for x in cw[a:b + 1]),
@@ -164,16 +210,35 @@ def place(d, plan):
         same = lambda a, b: a == b or {a, b} == {'full', 'center'}      # cutaways share one slot
         nxt = [j['in'] for j in items[i + 1:] if same(j['slot'], it['slot']) and j['in'] > it['in']]
         if nxt and it['out'] >= min(nxt): it['out'] = min(nxt) - 1
-    for r, it in zip([r for r in rows if 'slot' in r], items):
+    for r, it in zip([r for r in rows if 'slot' in r and r['slot'] != 'text'], items):
         r['off'] = round((it['out'] + 1) / FPS, 2)
-    return items, rows
+        if it.get('dock'): r['docked'] = f"{r['off']} → {round((it['dock']['out'] + 1) / FPS, 2)}"
+    # one text block at a time: each goes off when the next comes on ("YOU FILM." gives way to "VUGOLA EDITS.")
+    trows = [r for r in rows if r.get('slot') == 'text']
+    for i, B in enumerate(texts):
+        nxt = [t['in'] for t in texts[i + 1:] if t['in'] > B['in']]
+        if nxt and B['out'] >= min(nxt):
+            B['out'] = min(nxt) - 1; trows[i]['off'] = round((B['out'] + 1) / FPS, 2)
+            if B.get('reveal'): B['reveal'] = [min(f, B['out']) for f in B['reveal']]
+    # a text block drawn over a docked logo
+    for it in items:
+        D = it.get('dock')
+        if not D: continue
+        for B, r in zip(texts, [r for r in rows if r.get('slot') == 'text']):
+            if B['out'] <= it['out'] or B['in'] > D['out']: continue
+            for ln in B['lines']:
+                z = ln.get('size', STYLE['size']); half = 0.31 * z * len(ln['text'])      # rough width of a row
+                x0 = ln['left'] if 'left' in ln else ln['cx'] - half; x1 = x0 + 2 * half
+                if x1 > D['x'] and x0 < D['x'] + D['w'] and ln['baseline'] > D['y'] and ln['baseline'] - z < D['y'] + D['h']:
+                    r['problem'] = 'may overlap the docked logo: move the text (x / cx / y) or the dock'
+    return items, rows, texts
 
 
 def apply(d, plan):
     """Put the plan's overlays into cut.json (before rendering) and store the plan, so a recut places them again."""
-    items, rows = place(d, plan)
+    items, rows, texts = place(d, plan)
     P = lambda f: os.path.join(d, f)
-    spec = json.load(open(P('cut.json'))); spec['overlays'] = items
+    spec = json.load(open(P('cut.json'))); spec['overlays'] = items; spec['texts'] = texts
     json.dump(spec, open(P('cut.json'), 'w'))
     json.dump(dict(plan=plan, placed=rows), open(P('overlays.json'), 'w'), indent=1)
     return rows
@@ -186,7 +251,7 @@ def main():
     rows = place(d, plan)[1] if dry else apply(d, plan)   # a dry run only reports: it never touches cut.json
     for r in rows:
         print(f"{r.get('on', '-'):>6} → {r.get('off', '-'):<6} {r.get('slot', ''):5} {r['src']:<34} \"{r['at']}\""
-              + (f"  ⚑ {r['problem']}" if r.get('problem') else ''))
+              + (f"  docked {r['docked']}" if r.get('docked') else '') + (f"  ⚑ {r['problem']}" if r.get('problem') else ''))
     if dry: return
     res = json.load(open(os.path.join(d, 'result.json')))
     subprocess.run([sys.executable, '-I', os.path.join(HERE, 'render.py'), os.path.join(d, 'cut.json'), res['out'], '--fast'], check=True)

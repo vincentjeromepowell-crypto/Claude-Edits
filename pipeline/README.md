@@ -212,7 +212,7 @@ python3 -I pipeline/batch.py output/<batch> --scripts=a.txt,b.txt --captions ...
 - **On screen:** the text word for word in the Sideshift title style (TikTok Sans opsz 12 / wght 540, 64 px, 4 px outline, baselines 275 and 344, about 20 characters a row). Emoji go after the last row, as in the reference (the Noto set). Rows are split evenly, counting the emoji, so "Side Hustles that pay $200/hr 💰" splits as the editor did: "Side Hustles that / pay $200/hr 💰". A three-row text is flagged, because it may reach the top of the head.
 - **Styled rows (copying a reference):** split rows with ` / ` and start a row with `{tags}`: `On-screen text: {big}You're gonna make / {big green}$90/hr / {small}(EASY EDITION)`. Tags: `big` (74 px), `small` (39 px, lighter weight), `size=N`, a colour (`green` #66F70F, `red`, `yellow`, `white`, `black`, or `#RRGGBB`). The words are still the script's, word for word; tags only set the look. Rows stack with the reference's spacing (a smaller row gets more air above it). Measured on the @jackiesdiary7 $90/hr reel: rows 75 / 73 / 39 px, baselines 285 / 364 / 433; ours lands at 285 / 364 / 435.
 - **How long:** from the first frame until the spoken hook ends, or longer with `Hook text until: <words said>` (or a time, `16s`) on the line after the on-screen text: the text stays until those words have been said. The reference held its hook until "one to two hours a day". If a cut comes within 1 s after that, it holds until the cut. Minimum 1.5 s.
-- **Rendering:** the title is drawn once as a PNG and overlaid in the same single encode as the cut (and the caption track), so it adds no render time. It's on both the clean and the captioned copy.
+- **Rendering:** the title (unless it reveals word by word, see Level 5) is drawn once as a PNG and overlaid in the same single encode as the cut (and the caption track), so it adds no render time. It's on both the clean and the captioned copy.
 - **Recut:** `batch.py --recut` matches again from the stored scripts (`hook.json`); with `--scripts`, the scripts given replace the stored ones, so a video first cut without hook text gets it on a recut (before this fix the scripts were silently ignored).
 
 **Tested:**
@@ -268,6 +268,28 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Captions:** re-rendered at the stored caption height, because the overlays would confuse the face check.
 
 **Tested** on IMG_7054 (Vugola / SideShift): 15 overlays (7 images, 8 recordings; one recording used twice, from 3 s and from 36.5 s, to skip the wait), all placed on their words; frames checked at each one.
+
+## Level 5: text that pops on word by word, logo pop and dock
+
+- **Hook text reveal:** add `Hook text reveal: word` (or `row`) under the script's on-screen text.
+  - Each word appears on the frame it's said in the cut. The words are matched in order to the cut's words, with numbers spelled out.
+  - A word that isn't said is spaced between its neighbours. If none are said, the words are spread over the first 60% of the time the text is up.
+  - The first word is up from the text's first frame, so the cover frame is never empty. An emoji comes on with the last word.
+  - A new word pops in: 80% size, then 110%, then full size from its third frame.
+- **Text in the overlay plan:** `{"at": …, "text": "{size=110}YOU {teal}FILM.", "reveal": "word", "until": …}`.
+  - The words use the same syntax as hook text: rows split with ` / `, tags at the start of a row.
+  - `y` is the first baseline (default 300, above the head). `cx` centres the text there; `x` left-aligns it.
+  - Only one text block is up at a time.
+- **Per-word colour:** a colour tag in front of a word, inside a row (`{white}YOU {teal}FILM.`), colours that word only. New colours: `cream` #FCF0A0 and `teal` #7ACEDA, sampled from the @kuracreates reel.
+- **Logo:** `"pop": true` scales the logo in over 5 frames (30%, 65%, 100%, 112%, 104%). `"dock": "corner"` (or `{x, y, w}`) moves it, when it goes off, into a 120 px spot at (920, 400) over 8 frames (smoothstep).
+  - The docked logo stays to the end of the video, or until the `dock_until` words.
+  - It's drawn over the cutaways and under the captions.
+  - A text block that may overlap it gets a ⚑.
+- **Rendering:** every animation step is a still PNG, overlaid on its own frames in the same single ffmpeg pass. There's no Python frame loop. A 3-word hook adds 5 stills; the docked logo adds 14.
+- **Overlays that run "until" some words** now go off before the next word is said. Before this, a cutaway ran 0.2 s past "so much easier" and covered the first frames of "YOU FILM.".
+- **Recut with captions:** if a video has overlays, the caption line placed earlier is kept. Before this, the face check ran on a render with cutaways over the face and dropped the captions to y = 1380.
+
+**Tested** on IMG_7055 (Vugola). "PLEASE. / JUST. / POST." was revealed on the spoken words (frames 0, 21 and 39). The logo popped in at 4.44 s and docked at 6.23 s. "YOU" → "FILM." → "VUGOLA" → "EDITS." each popped on as said. Frames were checked at every step.
 
 ## Overnight runner
 
