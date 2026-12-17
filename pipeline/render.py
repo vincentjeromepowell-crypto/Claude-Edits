@@ -6,6 +6,18 @@ import json, subprocess, sys, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
 spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]
+
+
+def music_filter(inp, out_lbl):
+    """sounds.py: the song under his voice, matched to his voice's loudness, then at its volume, faded out at the end.
+    Returns (extra ffmpeg inputs, filter text mixing [a] with it into [out_lbl])."""
+    M = spec['music']; dur = spec['frames'] / 30
+    ref = M.get('voice_lufs', -14)       # volume is relative to his voice: 0.18 ≈ 15 dB under it
+    gain = M['volume'] * (10 ** ((ref - M['lufs']) / 20) if M.get('lufs') is not None else 1)
+    return (['-ss', f"{M['start']:.3f}", '-i', M['src']],
+            f"[{inp}:a]atrim=duration={dur:.4f},asetpts=PTS-STARTPTS,aformat=sample_rates=44100:channel_layouts=stereo,"
+            f"volume={gain:.4f},afade=t=in:d=0.05,afade=t=out:st={max(0, dur - M['fade']):.4f}:d={M['fade']:.3f}[mus];"
+            f"[a]aformat=sample_rates=44100:channel_layouts=stereo[av];[av][mus]amix=inputs=2:duration=first:normalize=0[{out_lbl}]")
 FAST = '--fast' in sys.argv[3:]
 PRESET, CRF = ('veryfast', '18') if FAST else ('slow', '16')
 W, H, FPS = 1080, 1920, 30
@@ -251,6 +263,8 @@ if layers and all(z == 1 for _, _, z, _ in layers) and not spec['videos'] and no
 
 # ---------- direct path: nothing drawn on top except a caption track / hook title -> one ffmpeg pass, no Python frames ----------
 segs = spec['segments']; src = spec['main']
+if spec.get('base'):                 # greenscreen.py: the composite already holds the cut, frame for frame, with its audio
+    segs = [dict(start=0.0, dur=N / 30)]; src = spec['base']
 if not layers and not spec['videos'] and not spec.get('aroll_color'):
     cmd = ['ffmpeg', '-v', 'error', '-y']; fl = []; cat = []
     starts = [s.get('vstart', s['start']) for s in segs]
@@ -259,9 +273,9 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         # One decoder for the whole raw, each segment trimmed from it. One input per segment (below) made every
         # input decode its whole segment up front and queue it until concat got there: 46 segments of a 1080p60
         # raw peaked at 12.6 GB, and a few full-frame cutaways on top got the render killed for memory.
-        cmd += ['-i', src]; N = len(segs)
-        fl.append(f"[0:v]split={N}" + ''.join(f'[s{i}]' for i in range(N)))
-        fl.append(f"[0:a]asplit={N}" + ''.join(f'[t{i}]' for i in range(N)))
+        cmd += ['-i', src]; NS = len(segs)
+        fl.append(f"[0:v]split={NS}" + ''.join(f'[s{i}]' for i in range(NS)))
+        fl.append(f"[0:a]asplit={NS}" + ''.join(f'[t{i}]' for i in range(NS)))
     for i, s in enumerate(segs):
         n = round(s['dur'] * 30); vs = s.get('vstart', s['start']); as_ = s.get('astart', vs)
         if one_input:
@@ -325,8 +339,11 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         fl.append(f"[{k}:v]format=rgba[st{j}];[{cur}][st{j}]overlay={x}:{y}:enable='between(n,{a},{b})':format=auto[v_st{j}]")
         cur, k = f'v_st{j}', k + 1
     fl.append(f"[{cur}]null[v]")
+    alab = '[a]'
+    if spec.get('music'):
+        extra, f_ = music_filter(k, 'am'); cmd += extra; fl.append(f_); alab = '[am]'; k += 1
     open(OUT + '.f.txt', 'w').write(';\n'.join(fl))
-    cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
+    cmd += ['-filter_complex_script', OUT + '.f.txt', '-map', '[v]', '-map', alab, '-c:v', 'libx264', '-preset', PRESET, '-crf', CRF,
             '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
             '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '44100', '-movflags', '+faststart', OUT]
     subprocess.run(cmd, check=True); print('done', OUT, '(direct)'); sys.exit()
@@ -334,6 +351,7 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
 layers += [(a_, b_, 1, L_) for a_, b_, L_ in STATES]   # the frame-by-frame path draws the text stills as layers
 # ---------- A-roll ----------
 segs = spec['segments']; src = spec['main']
+if spec.get('base'): segs = [dict(start=0.0, dur=N / 30)]; src = spec['base']
 fv = []; fa = []; vi = []; ai = []
 for i, s in enumerate(segs):
     fv.append(f"[0:v]trim=start={s['start']:.5f}:duration={s['dur']:.5f},setpts=PTS-STARTPTS,fps=30[v{i}]")
@@ -342,7 +360,11 @@ for i, s in enumerate(segs):
 fv.append(''.join(vi) + f"concat=n={len(segs)}:v=1:a=0[v]")
 fa.append(''.join(ai) + f"concat=n={len(segs)}:v=0:a=1[a]")
 open(OUT + '.fv.txt', 'w').write(';\n'.join(fv)); open(OUT + '.fa.txt', 'w').write(';\n'.join(fa))
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-filter_complex_script', OUT + '.fa.txt', '-map', '[a]', '-ac', '2', '-ar', '44100', OUT + '.wav'], check=True)
+if spec.get('music'):
+    extra, f_ = music_filter(1, 'am'); open(OUT + '.fa.txt', 'a').write(';\n' + f_)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src] + extra + ['-filter_complex_script', OUT + '.fa.txt', '-map', '[am]', '-ac', '2', '-ar', '44100', OUT + '.wav'], check=True)
+else:
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-filter_complex_script', OUT + '.fa.txt', '-map', '[a]', '-ac', '2', '-ar', '44100', OUT + '.wav'], check=True)
 def aroll_frames():
     for s in segs:
         n = round(s['dur'] * 30)

@@ -189,6 +189,31 @@ Copy these when the reference reel or the brief shows them:
 - Look at frames of each animation before delivering.
 - Details: `pipeline/README.md`, "Level 5".
 
+## Greenscreen cut-out (level 6, built)
+
+Use when the reference or the script puts him, cut out, over photos, screenshots or a brand graphic (the @editwithlynn "mysterious Instagram" look).
+- It works on any take: a real greenscreen is keyed by colour; his room is matted by a model. No reshoot needed.
+- Write a plan with one section per background, starting at the words said: `{"at": "your body is tea", "bg": "gym.jpg", "face": "bottom-right"}`.
+  Face positions: `full`, `bottom-center`, `top-right`, `bottom-right`, `center`, `bottom-left`, `hidden`.
+  Copy the reference's position for each beat; the script doc usually names it.
+- **Backgrounds come from Pinterest**, not his camera roll or B-roll and never AI images. These are brand videos, not posts about his life; Pinterest photos read as real posts, AI images read as AI.
+  - Take the description from the script's `[BG: ...]` tag, or write one from the line and the post's purpose (e.g. "aesthetic sushi dinner close up").
+  - `python3 -I pipeline/pinterest.py search "<description>" output/<batch>/bg`, look at `sheet.jpg`, pick. Portrait, no watermark or text, nothing that gives away a place when the script is about mystery.
+  - His catalog is only for the product: app screen recordings and logos. Use the **clean** recordings (no burned-in text: for Vugola, `Selecting clips.mp4` and `Screen recording of video edited inside vugola.mp4`); recordings with text on them are other edits.
+  - No IG profile screenshot of his: these are entertainment posts about the product, not about his account.
+  - A `#colour` placeholder only for a test, said plainly. A square logo takes `"fit": "contain"`.
+- `python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json --dry`, read it, then run without `--dry` (about 6 min of matting for a 45 s cut, run it in the background). Look at frames of each section before delivering.
+- Captions go on a fixed line (`captions_y`, default 1270) because the face moves.
+- Details: `pipeline/README.md`, "Level 6".
+
+## Music and sounds library (built)
+
+When the brief names a song or he sends TikToks with a sound, rip it and put it under the cut. Use ripped TikTok audio without hesitating: his posts go to TikTok and Instagram, where it isn't muted (YouTube may be).
+- Rip: Tokscript `download_video` on the post, then `python3 -I pipeline/sounds.py add <download_url> --source=<post link> --title=... --artist=... --tags=...`. It flags words heard (someone talking over the song makes it a bad bed; sung lyrics are fine).
+- Mix: `python3 -I pipeline/sounds.py mix output/<batch>/<video> <id> --volume=0.18 [--start=<s into the song>]`. Volume is relative to his voice (0.18 ≈ 15 dB under him, the 15–20 % his docs ask for). Recuts, overlays, greenscreen and captions keep it.
+- `sounds.py find <words>` searches `sounds/catalog.json`. The audio isn't committed: in a new session re-rip the row's `source`.
+- The library grows as he sends sounds; don't go looking for every song.
+
 ## Not built yet
 
 Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.

@@ -23,6 +23,7 @@ PY = [sys.executable, '-I']
 sys.path.insert(0, HERE)
 import hooktext
 import overlays
+import greenscreen
 
 
 def drive_id(s):
@@ -70,6 +71,8 @@ def add_captions(res, fast):
     keep = []      # cutaways over the face fool the face check: with overlays, keep the caption line placed before them
     if json.load(open(P('cut.json'))).get('overlays') and os.path.exists(P('captions.json')):
         keep = [f"--baseline={json.load(open(P('captions.json')))['baseline']}"]
+    if os.path.exists(P('greenscreen.json')):   # a moved, resized cut-out: the plan's fixed caption line
+        keep = [f"--baseline={json.load(open(P('greenscreen.json')))['captions_y']}"]
     run(PY + [os.path.join(HERE, 'captions.py'), d] + keep + (['--fast'] if fast else []), P('log.txt'))
     c = json.load(open(os.path.join(d, 'captions.json')))
     res.update(out_captions=os.path.join(d, f"{res['name']}_captions.mp4"), caption_note=c['note'], caption_y=c['baseline'])
@@ -90,6 +93,12 @@ def recut(res, fast, scripts=None):
     if os.path.exists(P('overlays.json')):  # the cut changed: place the overlays again, from the raw's words
         if os.path.exists(P('caption_words.json')): os.remove(P('caption_words.json'))   # stale: the cut changed
         res['overlays'] = overlays.apply(d, json.load(open(P('overlays.json')))['plan'])
+    if os.path.exists(P('greenscreen.json')):  # the cut changed: matte and composite again (cut.json lost its "base")
+        g = json.load(open(P('greenscreen.json')))
+        res['greenscreen'] = greenscreen.apply(d, g['plan'], g.get('key', 'auto'), g.get('kind', 'hq'))[0]
+    if os.path.exists(P('music.json')):    # the cut changed: keep the song under it
+        spec = json.load(open(P('cut.json'))); spec['music'] = json.load(open(P('music.json')))
+        json.dump(spec, open(P('cut.json'), 'w'))
     run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), res['out']] + (['--fast'] if fast else []), log)
     spec = json.load(open(P('cut.json')))
     res.update(cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
