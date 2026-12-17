@@ -192,4 +192,5 @@ Copy these when the reference reel or the brief shows them:
 ## Not built yet
 
 Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
-If asked for these, say they're the next levels and offer to build them, rather than faking them.
+Build these only when one of his brand videos needs them. Features are built in order of importance to his brands, not in level order.
+When a brief, script or reference reel calls for one, tell him that video needs it and offer to build it then. Never fake it.
