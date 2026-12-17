@@ -244,6 +244,8 @@ Text pixels: near white, or saturated and bright, next to a dark outline, at y 1
 
 The first scan (157 items, 7.4 GB) took about 15 minutes. Two were Google Vids items, not video files; each has a real copy with the same name.
 
+Campaign assets live in the same `catalog.json`, with folders starting `Campaigns/` (only each campaign's `Assets and Overlays` folder). `catalog.py md` writes them to `broll/CAMPAIGNS.md`; everything else goes to `broll/CATALOG.md`. That scan (272 files, 7.8 GB, 22 campaigns) took about 15 minutes. When two files match in size and length, the `_B Roll` one counts as the original and the campaign one gets `dup_of`. `blur` says what to hide and, when known, the box (`[[x, y, w, h]]`, fractions) to copy into the plan; other warnings (his age, his street) go in `notes`.
+
 ## Level 4: overlays (screenshots, screen recordings, logos at the words they go with)
 
 `overlays.py` places the files in a plan on a finished cut, each one at the words said when it comes on, then re-renders the clean and captioned copies in the same single ffmpeg pass (no Python frame loop).

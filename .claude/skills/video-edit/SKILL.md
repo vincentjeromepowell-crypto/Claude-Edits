@@ -1,6 +1,6 @@
 ---
 name: video-edit
-description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Level 4 (built): overlays (screenshots, recordings, logos, b-roll cutaways) placed on the words, picked from his B-roll catalog. Zooms, SFX and text animations are not built yet; say so rather than improvising them.
+description: Edit Vincent's raw talking-head recordings for short-form video. Use whenever he pastes Google Drive links (or uploads) of raw videos and asks to edit, cut, clean up, "take out the dead space", "remove the pauses", "pick the best takes", "run a batch", or just drops raw video links with little comment. Level 1 (built): dead-space removal + automatic best-take selection, for one video or a whole batch, with a review page. Level 2 (built): optional captions in his editor's style, placed under the face. Level 3 (built): hook text taken word for word from his script docs. Level 4 (built): overlays (screenshots, recordings, logos, b-roll cutaways) placed on the words, picked from his B-roll and campaign-assets catalog. Zooms, SFX and text animations are not built yet; say so rather than improvising them.
 ---
 
 # Video edit (level 1: dead space + best take; level 2: captions; level 3: hook text from his scripts; script-matched hook × body × CTA assembly)
@@ -158,6 +158,16 @@ Everything in his `_B Roll` Drive folder is in `broll/catalog.json` (readable co
 - **Payout and earnings screens:** always blur company names (the catalog says where).
 - **When he adds files:** list the `_B Roll` folder with the Drive connector (`'<_B Roll id>' in ancestors`, folder id `1cH1_OMd93MEgCyDInH_pEFXojYwAF6ha`), write `[{id, folder, name, mime, size}]` to a file, and run `catalog.py scan LIST.json <scratch dir>`. It only downloads files it hasn't seen. Then `catalog.py sheets <scratch dir>`, look at each new sheet, write `desc`, `tags`, `use` and `blur` into `catalog.json`, run `catalog.py md`, and commit.
 - Never put GPS or places from file metadata in the catalog; only the date.
+
+### Campaign assets
+
+The same catalog also holds every campaign's `Assets and Overlays` files (rows whose folder starts with `Campaigns/`; readable copy: `broll/CAMPAIGNS.md`). 272 files across 22 campaigns (Tech UGC, TikTok Shop, Trybe, _Archive), described December 2026. Drafts and Review folders are left out on purpose: they're his own edits, not source material.
+
+- **Editing a campaign video:** search with the brand name plus the line, e.g. `catalog.py find hume pod body fat`. A campaign's own assets come before general b-roll.
+- **Read `blur` and `notes` before using a file.** `blur` says what to hide: his birthday (Arnold onboarding), his email (MetaMask Sign in with Apple, Polsia dashboard), with the box when it's known; otherwise blur what it says or pick other seconds. `notes` flags the rest: his age and height (Hume Pod body map), his street and parked cars (Runnr running selfies).
+- **Someone else's ad** (marked "reference only" in `use`) is never placed in his video.
+- **A new campaign:** the first time he asks for an edit for a brand that isn't in `CAMPAIGNS.md`, list its `Assets and Overlays` folder (campaigns root folder id `1fjZbHHJ9m6u9O0TRGfMoXvUn_F9dvtfd`; folder names in the list must start with `Campaigns/`, e.g. `Campaigns/Trybe/Brand`), then scan, sheet, describe and commit as above. Only that folder: a whole campaign tree is mostly drafts.
+- Campaigns end in about a month. When one moves to `_Archive` in Drive, rescan so the folder path updates; nothing needs deleting.
 
 ## Not built yet
 
