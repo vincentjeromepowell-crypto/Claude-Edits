@@ -217,6 +217,9 @@ for B in spec.get('texts', []): STATES += text_states(B)
 for ln in T['lines']:
     layers.append((T['in'], T['out'], 1, crop_layer(text_layer(ln['text'], T['font'], ln.get('size', T['size']), T['track'], ln.get('stroke', T['stroke']),
                                                                ln['cx'], ln['baseline'] + T.get('dy', 0), ln.get('axes', T.get('axes')), ln.get('fill', 'white')))))
+if T.get('png'):                     # a pre-drawn hook (hooktext.snap_title: the Snapchat bar), with its alpha
+    im = cv2.cvtColor(cv2.imread(T['png'], cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA).astype(np.float32)
+    layers.append((T['in'], T['out'], 1, (T.get('png_x', 0), T['png_y'], im)))
 if T.get('emoji'):
     e = T['emoji']; layers.append((T['in'], T['out'], 1, emoji_layer(e['char'], e['box'], e['stroke'])))
 C = spec['captions']

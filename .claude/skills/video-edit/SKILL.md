@@ -29,6 +29,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
 - Details: `pipeline/README.md`, "Level 2".
 
 **Hook text (level 3):** only from his script or brief, never written by you.
+- Snapchat-style bar (white text on a translucent black strip): add `Hook text style: snapchat` under the on-screen text.
 - Save the script doc's text to a file and add `--scripts=<file>[,<file>]` to `batch.py`.
 - Each cut is matched to the script whose spoken hook it opens with. That script's `On-screen text:` goes on screen word for word.
 - No match, or no on-screen text line, means no hook text. Say so; don't invent one.
