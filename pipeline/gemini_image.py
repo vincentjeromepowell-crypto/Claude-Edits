@@ -5,7 +5,12 @@
     python3 -I pipeline/gemini_image.py --models                     # list the image models the key can use
 
 Options: --model=<id> (default: the newest Gemini "flash-image" model the key lists), --aspect=16:9
-(default: the ratio written in the prompt, else 16:9), --redo (make again even if OUTDIR/<ID>.png exists).
+(default: the ratio written in the prompt, else 16:9), --redo (make all again) or --redo=IMG-A,IMG-B (just those).
+
+"Same" prompts: a prompt that says "same" ("Same driveway, soft evening light") is sent with the image before it
+in the script as a reference, so the pair matches. The prompt itself is sent word for word, with a one-line note
+that the attached image is the earlier picture. If that earlier image is made again, this one is too.
+--ref=<file> gives a reference by hand; --no-ref turns the automatic one off.
 
 The script doc's Gemini prompts look like:  **IMG-WJ1:** *"Realistic photo of ..."*
 Each one is saved as OUTDIR/<ID>.png and listed in OUTDIR/gemini_images.json (id, prompt, model), so a rerun
@@ -69,8 +74,19 @@ def prompts_from(text):
             re.finditer(r'(IMG-[A-Za-z0-9_]+)\W*?:\W*["“](.+?)["”]', t)]
 
 
-def generate(prompt, model, aspect):
-    body = {'contents': [{'parts': [{'text': prompt}]}],
+REF_NOTE = ('The attached image is the earlier picture in this series. Keep from it only what the prompt calls '
+            '"same" (for example the place). This is a new photo, not an edit of that one: the pose and action, '
+            'camera angle, time of day, light, and how old any person or animal looks all follow the prompt.')
+SAME = re.compile(r'\bsame\b', re.I)
+
+
+def generate(prompt, model, aspect, ref=None):
+    parts = [{'text': prompt}]
+    if ref:
+        mime = 'image/png' if ref.lower().endswith('.png') else 'image/jpeg'
+        parts = [{'inlineData': {'mimeType': mime, 'data': base64.b64encode(open(ref, 'rb').read()).decode()}},
+                 {'text': REF_NOTE}] + parts
+    body = {'contents': [{'parts': parts}],
             'generationConfig': {'responseModalities': ['IMAGE'], 'imageConfig': {'aspectRatio': aspect}}}
     r = call(f'/models/{model}:generateContent', body)
     for c in r.get('candidates', []):
@@ -95,20 +111,24 @@ def main():
     model = opt.get('model') or pick_model()
     log_path = os.path.join(out, 'gemini_images.json')
     log = json.load(open(log_path)) if os.path.exists(log_path) else {}
-    failed = 0
+    redo = set(opt['redo'].split(',')) if opt.get('redo') else ('all' if 'redo' in opt else set())
+    failed, prev = 0, None
     for iid, prompt in jobs:
         dst = os.path.join(out, f'{iid}.png')
-        if os.path.exists(dst) and 'redo' not in opt and log.get(iid, {}).get('prompt') == prompt:
-            print(f'{iid}: already made'); continue
+        ref = opt.get('ref') or (prev if prev and SAME.search(prompt) and 'no-ref' not in opt else None)
+        stale = ref and os.path.exists(dst) and os.path.getmtime(ref) > os.path.getmtime(dst)   # its reference was remade
+        if (os.path.exists(dst) and redo != 'all' and iid not in redo and not stale
+                and log.get(iid, {}).get('prompt') == prompt):
+            print(f'{iid}: already made'); prev = dst; continue
         aspect = opt.get('aspect') or next((r for r in RATIOS if re.search(rf'(?<![\d:]){re.escape(r)}(?![\d:])', prompt)), '16:9')
         try:
-            data = generate(prompt, model, aspect)
+            data = generate(prompt, model, aspect, ref)
         except RuntimeError as e:
             print(f'{iid}: FAILED, {e}'); failed += 1; continue
-        open(dst, 'wb').write(data)
-        log[iid] = dict(prompt=prompt, model=model, aspect=aspect)
+        open(dst, 'wb').write(data); prev = dst
+        log[iid] = dict(prompt=prompt, model=model, aspect=aspect, ref=os.path.basename(ref) if ref else None)
         json.dump(log, open(log_path, 'w'), indent=1)
-        print(f'{iid}: {aspect} on {model} → {dst}')
+        print(f'{iid}: {aspect} on {model}' + (f', referencing {os.path.basename(ref)}' if ref else '') + f' → {dst}')
     sys.exit(1 if failed else 0)
 
 

@@ -305,7 +305,7 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
             head, tail = crop, f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba"
         src_lbl = f"[{k}:v]"
         for j, (bx, by, bw, bh) in enumerate(o.get('blur') or []):     # hide names etc.: boxes as fractions of the (cropped) source
-            fl.append(f"{src_lbl}{head}split=2[b{i}_{j}a][b{i}_{j}b];[b{i}_{j}b]crop=iw*{bw}:ih*{bh}:iw*{bx}:ih*{by},boxblur=40:4[b{i}_{j}c];"
+            fl.append(f"{src_lbl}{head}split=2[b{i}_{j}a][b{i}_{j}b];[b{i}_{j}b]crop=iw*{bw}:ih*{bh}:iw*{bx}:ih*{by},boxblur=lr='min(40,min(w,h)/2-1)':lp=4:cr='min(40,min(cw,ch)/2-1)':cp=4[b{i}_{j}c];"
                       f"[b{i}_{j}a][b{i}_{j}c]overlay=main_w*{bx}:main_h*{by}[b{i}_{j}]")
             src_lbl, head = f"[b{i}_{j}]", ''
         pre = head + tail
