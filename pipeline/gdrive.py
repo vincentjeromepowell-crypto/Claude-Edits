@@ -1,19 +1,19 @@
 """Minimal Google Drive client for the overnight runner (stdlib only).
 
 Why not the Drive connector: it refuses uploads over ~7 MB, and a finished cut is 20-90 MB.
-This talks to the Drive API directly with an OAuth refresh token that Vincent adds once to the
+This talks to the Drive API directly with an OAuth refresh token that the creator adds once to the
 Claude-Edits environment (see pipeline/OVERNIGHT.md):
 
   GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN
 
 The token is meant to have the `drive.file` scope: it can only see and change files and folders this
 runner created. It can't read or delete anything else in the Drive. So uploads go into a folder tree
-the runner owns ("UGC Deals - AI Cuts"); Vincent may move that folder anywhere, the runner keeps access.
+the runner owns (config.json drive.output_folder_name); the creator may move that folder anywhere, the runner keeps access.
 
 Every upload carries appProperties {src: <raw Drive file id>}: that is the runner's memory of what is
 done, so a fresh cloud session each night knows which raws are already cut without any local state.
 """
-import os, json, time, urllib.request, urllib.parse, urllib.error
+import os, sys, json, time, urllib.request, urllib.parse, urllib.error
 
 API = os.environ.get('GDRIVE_API_BASE', 'https://www.googleapis.com')        # override only for tests
 SHEETS = os.environ.get('GDRIVE_SHEETS_BASE', 'https://sheets.googleapis.com')
@@ -35,6 +35,7 @@ class Drive:
     def __init__(self, client_id, client_secret, refresh_token):
         self.cid, self.secret, self.refresh = client_id, client_secret, refresh_token
         self.token, self.expires = None, 0
+        self.refresh_expires_in = None      # seconds left on the refresh token, when Google limits it (Testing mode)
 
     @classmethod
     def from_env(cls):
@@ -42,7 +43,7 @@ class Drive:
         missing = [k for k in need if not os.environ.get(k)]
         if missing:
             raise DriveError('missing environment variables ' + ', '.join(missing) +
-                             ': add them in the Claude-Edits environment settings (see pipeline/OVERNIGHT.md), then start a new session')
+                             ': add them in the settings of your editing environment (see pipeline/OVERNIGHT.md), then start a new session')
         # Values pasted from a template often keep its wrapping, e.g. GDRIVE_CLIENT_ID=<123-abc...>;
         # Google then answers "OAuth client was not found". Strip whitespace, quotes and angle brackets.
         return cls(*(os.environ[k].strip().strip('<>"\'').strip() for k in need))
@@ -62,6 +63,7 @@ class Drive:
                     'its tokens after 7 days: publish it ("In production") and make a new token.') if 'invalid_grant' in msg else ''
             raise DriveError(f'Google refused the refresh token ({e.code}): {msg[:300]}{hint}') from None
         self.token, self.expires = d['access_token'], time.time() + int(d.get('expires_in', 3600))
+        self.refresh_expires_in = int(d['refresh_token_expires_in']) if 'refresh_token_expires_in' in d else None
         return self.token
 
     def _req(self, method, url, data=None, headers=None, ok=(200,), tries=5):
@@ -111,6 +113,11 @@ class Drive:
             if src: found[src] = f
         return found
 
+    def done_jobs(self):
+        """{queue job id: uploaded cut} for cuts made from the Edit queue (a re-queued video is a new job)."""
+        return {f['appProperties']['job']: f for f in self.search("appProperties has { key='role' and value='cut' }")
+                if (f.get('appProperties') or {}).get('job')}
+
     def folder(self, name, parent=None, props=None):
         """Find or create a folder by name under parent (None = My Drive root)."""
         q = f"mimeType={q_str(FOLDER)} and name={q_str(name)} and {q_str(parent or 'root')} in parents"
@@ -121,7 +128,7 @@ class Drive:
         return self._json('POST', '/drive/v3/files', dict(fields='id,name,webViewLink'), meta)
 
     def root(self, name):
-        """The runner's output folder: found by its role tag wherever Vincent moved it, else created in My Drive."""
+        """The runner's output folder: found by its role tag wherever the creator moved it, else created in My Drive."""
         hit = self.search(f"appProperties has {{ key='role' and value='ai-cuts-root' }} and mimeType={q_str(FOLDER)}")
         return hit[0] if hit else self.folder(name, None, dict(role='ai-cuts-root'))
 
@@ -160,23 +167,24 @@ class Drive:
                 sent = int(r.split('-')[1]) + 1 if r else 0
 
     # ---------- the AI Edits log sheet ----------
-    def log_sheet(self, parent, name, header):
-        """The runner's running log: a Google Sheet it made itself (so drive.file can write it), found by its role tag."""
-        hit = self.search("appProperties has { key='role' and value='edit-log' } and "
+    def log_sheet(self, parent, name, header, role='edit-log', tab='AI Edits'):
+        """A Google Sheet the runner made itself (so drive.file can write it), found by its role tag."""
+        hit = self.search(f"appProperties has {{ key='role' and value={q_str(role)} }} and "
                           "mimeType='application/vnd.google-apps.spreadsheet'")
         if hit: return hit[0]
         f = self._json('POST', '/drive/v3/files', dict(fields='id,name,webViewLink'),
                        dict(name=name, parents=[parent], mimeType='application/vnd.google-apps.spreadsheet',
-                            appProperties=dict(role='edit-log')))
+                            appProperties=dict(role=role)))
         sheet = self._sheets('GET', f"/v4/spreadsheets/{f['id']}", dict(fields='sheets.properties'))['sheets'][0]['properties']
         self.append_rows(f['id'], [header])
         self._sheets('POST', f"/v4/spreadsheets/{f['id']}:batchUpdate", body=dict(requests=[
-            dict(updateSheetProperties=dict(properties=dict(sheetId=sheet['sheetId'], title='AI Edits',
+            dict(updateSheetProperties=dict(properties=dict(sheetId=sheet['sheetId'], title=tab,
                                                             gridProperties=dict(frozenRowCount=1)),
                                             fields='title,gridProperties.frozenRowCount')),
             dict(repeatCell=dict(range=dict(sheetId=sheet['sheetId'], startRowIndex=0, endRowIndex=1),
                                  cell=dict(userEnteredFormat=dict(textFormat=dict(bold=True))),
                                  fields='userEnteredFormat.textFormat.bold'))]))
+        f['sheetId'], f['created'] = sheet['sheetId'], True
         return f
 
     def append_rows(self, sheet_id, rows):
@@ -191,6 +199,18 @@ class Drive:
         rng = urllib.parse.quote("'" + title.replace("'", "''") + "'!A1", safe='')
         return self._sheets('PUT', f'/v4/spreadsheets/{sheet_id}/values/{rng}', dict(valueInputOption='RAW'), dict(values=[header]))
 
+    def set_cells(self, sheet_id, a1, rows):
+        """Write rows of values at an A1 cell of the first tab (e.g. 'F7'); values starting with = are formulas."""
+        title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
+        rng = urllib.parse.quote("'" + title.replace("'", "''") + "'!" + a1, safe='')
+        return self._sheets('PUT', f'/v4/spreadsheets/{sheet_id}/values/{rng}', dict(valueInputOption='USER_ENTERED'), dict(values=rows))
+
+    def copy(self, file_id, name, parent=None, props=None):
+        """Copy a file this runner made (an extra copy of a cut)."""
+        meta = dict(name=name, appProperties=props or {})
+        if parent: meta['parents'] = [parent]
+        return self._json('POST', f'/drive/v3/files/{file_id}/copy', dict(fields='id,name,webViewLink'), meta)
+
     def read_rows(self, sheet_id):
         title = self._sheets('GET', f'/v4/spreadsheets/{sheet_id}', dict(fields='sheets.properties.title'))['sheets'][0]['properties']['title']
         rng = urllib.parse.quote("'" + title.replace("'", "''") + "'", safe='')
@@ -202,7 +222,27 @@ class Drive:
         _, _, out = self._req(method, url, data, {'Content-Type': 'application/json'} if data else None)
         return json.loads(out or b'{}')
 
-if __name__ == '__main__':      # `python3 -I pipeline/gdrive.py check` : confirm the token works
+def expiry_text(left):
+    if left is None:
+        return 'token expiry: none (the Google app is published; the token lasts until revoked)'
+    return (f'token expiry: in {left / 86400:.1f} days, at ' + time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(time.time() + left))
+            + ' (the Google app is in Testing: make a new token before then, see OVERNIGHT.md step 4)')
+
+
+if __name__ == '__main__':
+    # `python3 -I pipeline/gdrive.py check` : confirm the token works (makes the output folder the first time)
+    # `python3 -I pipeline/gdrive.py token` : read-only: token expiry, and whether it sees the runner's existing files
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import config
     d = Drive.from_env()
-    r = d.root(os.environ.get('GDRIVE_ROOT_NAME', 'UGC Deals - AI Cuts'))
+    if sys.argv[1:2] == ['token']:
+        d._auth()
+        print('token ok;', expiry_text(d.refresh_expires_in))
+        n = len(d.search("appProperties has { key='role' and value='ai-cuts-root' }"))
+        print('existing output folder visible:', 'yes' if n else
+              'NO: either nothing has been made yet, or this token is from a different OAuth client than the one that made '
+              'the AI Cuts folder (then the runner starts a new AI Cuts folder and sheets)')
+        sys.exit(0)
+    r = d.root(os.environ.get('GDRIVE_ROOT_NAME') or config.drive('output_folder_name', 'AI Cuts'))
     print('token ok; output folder:', r.get('webViewLink') or r['id'], '; cuts uploaded so far:', len(d.done_sources()))
+    print(expiry_text(d.refresh_expires_in))

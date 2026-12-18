@@ -1,4 +1,4 @@
-"""B-roll catalog: what's in Vincent's _B Roll Drive folder, so edits pick clips by what they show.
+"""B-roll catalog: what's in the creator's B-roll Drive folder (config.json drive.broll_folder_id), so edits pick clips by what they show.
 
     python3 -I pipeline/catalog.py scan LIST.json WORKDIR      # download, measure, make a strip per file
     python3 -I pipeline/catalog.py sheets WORKDIR              # one contact sheet per folder, to describe from
@@ -191,15 +191,18 @@ def grid(folder, photos, work, font, cols=5, per=15):
 
 
 def md():
-    """broll/CATALOG.md for the _B Roll folder, broll/CAMPAIGNS.md for campaign Assets and Overlays."""
+    """broll/CATALOG.md for the B-roll folder, broll/CAMPAIGNS.md for campaign Assets and Overlays."""
     every = load()
     pages = [('CATALOG.md', 'B-roll catalog', [r for r in every if not r['folder'].startswith('Campaigns/')],
-              'files in the `_B Roll` Drive folder'),
+              'files in the B-roll Drive folder'),
              ('CAMPAIGNS.md', 'Campaign assets catalog', [r for r in every if r['folder'].startswith('Campaigns/')],
               "files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out)")]
     cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
     for fname, title, rows, what in pages:
-        if not rows:
+        if not rows:                       # nothing scanned yet: a stub, so the page exists and says how to fill it
+            with open(os.path.join(os.path.dirname(CATALOG), fname), 'w') as f:
+                f.write(f'# {title}\n\nNo {what.split(" in ")[0]} yet. Ask Claude to scan the folder '
+                        '(see `.claude/skills/video-edit/SKILL.md`, "B-roll catalog").\n')
             continue
         out = [f'# {title}', '',
                f'{sum(1 for r in rows if not r.get("dup_of"))} {what}, described from frames of each one. '

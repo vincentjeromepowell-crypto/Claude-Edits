@@ -1,0 +1,10 @@
+{
+  "name": "Your first name",
+  "environment": "Claude-Edits",
+  "drive": {
+    "campaigns_root_name": "UGC Deals",
+    "campaigns_root_id": "",
+    "broll_folder_id": "",
+    "output_folder_name": "UGC Deals - AI Cuts"
+  }
+}
