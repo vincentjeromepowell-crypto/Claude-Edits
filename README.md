@@ -2,6 +2,7 @@
 
 Automatic editing for short-form talking-head videos.
 
+- `reaction_demos/`: config-driven reaction + app-demo batches (`pipeline/reaction_demo.py`). See `reaction_demos/peptide_tracker/README.md`.
 - `pipeline/`: the tools (transcribe, best-take cut, render, batch runner) and the findings from rebuilding the Sideshift reference edit. See `pipeline/README.md`.
 - `pipeline/OVERNIGHT.md`: the overnight runner. It cuts new raws from the campaigns Drive folder every night and uploads the cuts back to Drive.
 - `.claude/skills/video-edit/`: the skill a Claude Code session uses to run edits from this repo.
