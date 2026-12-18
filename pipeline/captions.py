@@ -244,6 +244,21 @@ def srt(cs, path):
     open(path, 'w').write(''.join(f"{i}\n{ts(c['in'])} --> {ts(c['out'] + 1)}\n{c['text']}\n\n" for i, c in enumerate(cs, 1)))
 
 
+def apply_fixes(words, path, given):
+    """Correct misheard words (brand names, ingredients): --fix="Woof's=Wuffes,crondoidin=chondroitin".
+    Stored in caption_fixes.json next to the cut, so a recut keeps them. Case-insensitive, punctuation kept."""
+    fixes = json.load(open(path)) if os.path.exists(path) else {}
+    if given:
+        fixes.update(dict(x.split('=', 1) for x in given.split(',') if '=' in x))
+        json.dump(fixes, open(path, 'w'), indent=1)
+    low = {k.lower(): v for k, v in fixes.items()}
+    for w in words:
+        m = re.match(r"^([\"'(]*)(.*?)([,.!?;:\"')]*)$", w['w'].strip())
+        if m and m.group(2).lower() in low:
+            w['w'] = (' ' if w['w'].startswith(' ') else '') + m.group(1) + low[m.group(2).lower()] + m.group(3)
+    return words
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     opt = dict((a[2:].split('=', 1) + [''])[:2] for a in sys.argv[1:] if a.startswith('--'))
@@ -254,7 +269,7 @@ def main():
         words = kept_words(json.load(open(P('chunks.json'))), spec)
     else:
         words = transcribe_cut(res['out'], P('caption_words.json'))
-    cs = cues(merge_split(words), frames, f)
+    cs = cues(apply_fixes(merge_split(words), P('caption_fixes.json'), opt.get('fix')), frames, f)
     if opt.get('baseline'): base, fb, note = int(opt['baseline']), None, ''
     else: base, fb, note = place(res['out'], frames)
     name = res['name']; out = P(f'{name}_captions.mp4')

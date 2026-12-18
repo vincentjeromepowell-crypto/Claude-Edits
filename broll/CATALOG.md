@@ -1,6 +1,6 @@
 # B-roll catalog
 
-154 files in the `_B Roll` Drive folder, described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
+156 files in the `_B Roll` Drive folder, described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
 
 
 ## Apps & Payouts

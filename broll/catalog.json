@@ -7230,6 +7230,86 @@
   "notes": ""
  },
  {
+  "id": "1MyGlUOwibVlXx7WToUorMPcu6C5EFCjS",
+  "folder": "Campaigns/Trybe/Wuffes",
+  "name": "IMG_7124.MOV",
+  "kind": "video",
+  "w": 1080,
+  "h": 1920,
+  "seconds": 30.4,
+  "fps": 60.0,
+  "audio": true,
+  "recorded": "2026-12-17",
+  "shape": "vertical",
+  "bytes": 89117928,
+  "desc": "Indoors, wood floor: a gray-and-white pit bull on a gray dog bed; hand opens a green Wuffes tub, pit bull comes over and takes a chew from his hand.",
+  "tags": [
+   "wuffes",
+   "chews",
+   "feeding",
+   "pit bull",
+   "tub",
+   "indoor"
+  ],
+  "use": "Wuffes feeding b-roll, but this dog is the pit bull, NOT the golden: don't use on lines about 'my golden'.",
+  "blur": "",
+  "notes": ""
+ },
+ {
+  "id": "1Pk5uFOiMPCl3hNuCl3kyW8av5MKB-l0d",
+  "folder": "Campaigns/Trybe/Wuffes",
+  "name": "IMG_7125.MOV",
+  "kind": "video",
+  "w": 1080,
+  "h": 1920,
+  "seconds": 15.3,
+  "fps": 60.0,
+  "audio": true,
+  "recorded": "2026-12-17",
+  "shape": "vertical",
+  "bytes": 44931635,
+  "desc": "Outdoor patio: he holds the green Wuffes Hip & Joint tub to camera (label readable ~3-6 s), golden retriever sits in front, he opens the tub and feeds the golden (~9-15 s).",
+  "tags": [
+   "wuffes",
+   "golden",
+   "tub",
+   "label",
+   "feeding",
+   "hip and joint",
+   "chews",
+   "outdoor"
+  ],
+  "use": "Product shot at 3-6 s (tub to camera); feeding the golden from ~9 s. Best clip for 'show video of me feeding my golden'.",
+  "blur": "",
+  "notes": ""
+ },
+ {
+  "id": "1GbAXMPyJX91Lwzlw9PkohpbG8OhPeof3",
+  "folder": "Campaigns/Trybe/Wuffes",
+  "name": "IMG_7126.MOV",
+  "kind": "video",
+  "w": 1080,
+  "h": 1920,
+  "seconds": 9.3,
+  "fps": 60.0,
+  "audio": true,
+  "recorded": "2026-12-17",
+  "shape": "vertical",
+  "bytes": 27404003,
+  "desc": "Outdoor patio: golden retriever sitting by the open Wuffes tub, he hands a chew from his palm, golden eats it and licks his lips at the end.",
+  "tags": [
+   "wuffes",
+   "golden",
+   "feeding",
+   "chews",
+   "treat",
+   "outdoor"
+  ],
+  "use": "Feeding the golden, 2-9 s; the lip-lick at ~9 s fits 'he thinks it's a treat'.",
+  "blur": "",
+  "notes": ""
+ },
+ {
   "id": "1lQrTCp9cxDa8F0TTBE6hI1fIUgAlYjB_",
   "folder": "Campaigns/_Archive/Claimed Money",
   "name": "App Screenshot",
@@ -10157,8 +10237,7 @@
   "use": "",
   "blur": "",
   "notes": "Google Vids item, not a video file: use the copy named the same",
-  "kind": "google-vids",
-  "dup_of": "Working out/ATG Split Squats/ATG Split Squat 11.27"
+  "kind": "google-vids"
  },
  {
   "id": "1PBZZ7Mo4ByhRSRY3Kcau25DVi5xtZ1YO",
@@ -10630,8 +10709,7 @@
   "use": "",
   "blur": "",
   "notes": "Google Vids item, not a video file: use the copy named the same",
-  "kind": "google-vids",
-  "dup_of": "Workout Clips/ATG split squat - 7.5\" Right leg"
+  "kind": "google-vids"
  },
  {
   "id": "1X-7XacqtKpjiB9lyeG66hRQakghAlQRN",

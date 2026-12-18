@@ -29,12 +29,16 @@ for k, (s, e) in enumerate(chunks):
 STOP = {'a','an','the','and','so','but','or','to','of','in','on','for','it','it\'s','is','i','i\'m','you','you\'re','your',
         'this','that','not','no','yes','do','to','go','going','me','my','we','they','they\'re','just','are','be','with'}
 def content(t): return [x for x in t.split() if x not in STOP]
+NUMW = {'one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','twenty','thirty','forty','fifty','hundred','thousand'}
+def nums(t): return {x for x in t.split() if any(c.isdigit() for c in x) or x in NUMW}
 def sim(a, b):
     """Same line said again? Word-level match, and the distinctive words must match too.
     Also true when a is the opening of b (a false start that was restarted)."""
     A, B = a.split(), b.split()
     ca, cb = content(a), content(b)
     if not ca: return 0
+    na, nb = nums(a), nums(b)
+    if na and nb and not (na & nb) and len(A) >= 4: return 0   # parallel lines, not a retake: "golden at 3" / "and golden at 9"
     full = difflib.SequenceMatcher(None, A, B).ratio()
     same_first = difflib.SequenceMatcher(None, A[0], B[0]).ratio() >= 0.65 if A and B else False  # a false start opens the same way
     if not same_first and len(A) >= 4 and len(A) < len(B):   # first word misheard differently each take: "jogba can build" ~ "jobbot can build"
@@ -69,7 +73,7 @@ for i, it in enumerate(items):
             tail = ' '.join(A[-2:]) if len(A) >= 2 else ''              # "tell me exactly" -> "that taught me exactly what"
             pairs = [' '.join(head[q:q + 2]) for q in range(len(head) - 1)]
             rejoin = tail and content(tail) and any(difflib.SequenceMatcher(None, tail, x).ratio() > .8 for x in pairs)
-            mumble = it['n'] <= 2 and it['conf'] < 0.5 and b['s'] - it['e'] < 1.0   # "bye gay" -> "i hate gatekeeping"
+            mumble = it['n'] <= 2 and it['conf'] < 0.5 and b['s'] - it['e'] < 1.0 and b['n'] >= 3   # a 1-2 word next line is a list being read ("plus chondroitin" / "msm")   # "bye gay" -> "i hate gatekeeping"
             cutoff = len(A) >= 3 and A[:-1] == b['text'].split()[:len(A) - 1] and len(b['text'].split()) > len(A)   # "and submit the roo-" -> "and submit the removal request"
             if same_open or rejoin or mumble or cutoff:
                 it.update(keep=False, why=f'false start of #{b["k"]} (' + (f'picks up again at "{tail}"' if rejoin else f'cut off mid-word, restarted' if cutoff else f'same opening, conf {it["conf"]:.2f}' if same_open else f'mumbled, conf {it["conf"]:.2f}') + ')'); break
