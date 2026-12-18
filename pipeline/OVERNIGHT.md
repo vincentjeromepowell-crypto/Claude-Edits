@@ -1,8 +1,11 @@
 # Overnight runner: Drive → level-1 cuts (+ hook text, captions) → back to Drive
 
-Every night a scheduled Claude session finds the raw takes Vincent uploaded to any campaign's `1-Drafts`
+Every night a scheduled Claude session finds the raw takes the creator uploaded to any campaign's `1-Drafts`
 folder in **UGC Deals**, cuts them (dead space + best take, the level-1 edit), and uploads each cut to
-**UGC Deals - AI Cuts**, a folder tree that mirrors UGC Deals:
+**UGC Deals - AI Cuts**, a folder tree that mirrors UGC Deals.
+
+"UGC Deals" here means the campaigns root folder and "UGC Deals - AI Cuts" the output folder: both are set in
+`config.json` at the repo root (`drive.campaigns_root_id`, `drive.output_folder_name`); use your own names.
 
 ```
 UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
@@ -69,14 +72,14 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
    - Gear icon → tick "Use your own OAuth credentials" → paste the ID and secret.
    - In Step 1, type `https://www.googleapis.com/auth/drive.file` into the box → Authorize APIs → sign in with the Google account that owns UGC Deals.
    - Step 2 → "Exchange authorization code for tokens" → copy the **refresh token**.
-5. **Store the three values.** In the Claude app, open the Claude-Edits environment's settings (the cloud environment menu in a session's title bar → Edit) and add these environment variables:
+5. **Store the three values.** In the Claude app, open your editing environment's settings (the cloud environment menu in a session's title bar → Edit) and add these environment variables:
    ```
    GDRIVE_CLIENT_ID=...
    GDRIVE_CLIENT_SECRET=...
    GDRIVE_REFRESH_TOKEN=...
    ```
    Paste each value bare, with no `<` `>` or quotes around it. Never paste them into a chat. Environment variables can be read by commands run in this environment's sessions; `drive.file` keeps that to the runner's own folder. You can revoke the token at any time at myaccount.google.com/permissions.
-6. **Check it.** Start a new session in Claude-Edits and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
+6. **Check it.** Start a new session in that environment and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
 
 ## Nightly run (what the scheduled session does)
 
@@ -84,7 +87,7 @@ The scheduled task's prompt points here. Steps for that session:
 
 1. **Check the token:** `python3 -I pipeline/gdrive.py check`. If it fails, cut nothing. Reply with the error in one line and the setup step that fixes it.
 2. **Work out `SINCE`:** the later of `start_date` in `pipeline/overnight.json` and 14 days ago, as `YYYY-MM-DD`.
-3. **List Drive with the Google Drive connector** (`search_files`, `excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Root id is `drive_root_id` in `overnight.json`.
+3. **List Drive with the Google Drive connector** (`search_files`, `excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Root id is `drive.campaigns_root_id` in `config.json` (`python3 -I pipeline/config.py` prints it).
    - Videos: `'<root>' in ancestors and mimeType contains 'video/' and createdTime >= '<SINCE>T00:00:00Z'`
    - Folders: `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`
    - Script docs (no date filter: scripts are written before filming): `'<root>' in ancestors and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or mimeType = 'text/plain')`

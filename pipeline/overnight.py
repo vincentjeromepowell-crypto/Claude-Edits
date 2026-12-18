@@ -9,7 +9,8 @@ MANIFEST comes from drive_listing.py. For each raw, in the order it was recorded
      from the script docs in its drafts folder (read by the session into <manifest dir>/scripts/<id>.txt),
      and caption it (captions.py) unless the campaign's captions setting is off (overnight.json),
   4. upload "<raw name> - <first words said>_cut.mp4" (and/or "..._captions.mp4") to
-     "UGC Deals - AI Cuts/<campaign path>/" (mirrors UGC Deals, minus the 1-Drafts folder),
+     "<output folder>/<campaign path>/" (config.json drive.output_folder_name; mirrors the campaigns root,
+     minus the 1-Drafts folder),
   5. delete the local raw to keep the disk free.
 At the end it writes OUTDIR/review.html and report.html (local) and appends one row per video to
 "AI Edits", a Google Sheet in the output folder: date, campaign, raw, a link to the cut, length before
@@ -23,7 +24,7 @@ import sys, os, re, json, time, html, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import batch, gdrive, hooktext  # noqa: E402
+import batch, config, gdrive, hooktext  # noqa: E402
 
 E = html.escape
 
@@ -142,7 +143,7 @@ def main():
     if upload:
         try:                                       # fail fast, before any download, if the token is missing or bad
             drive = gdrive.Drive.from_env()
-            root = drive.root(cfg['output_folder_name'])
+            root = drive.root(config.drive('output_folder_name', 'AI Cuts'))
             done = drive.done_sources()
         except gdrive.DriveError as e:
             sys.exit(f'Drive not reachable, nothing was cut: {e}')

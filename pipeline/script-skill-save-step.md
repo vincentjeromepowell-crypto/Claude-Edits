@@ -12,19 +12,19 @@ Then paste that skill's own "Doc body" lines from further down under it. The ste
 
 ## Save the batch to Drive
 
-When the batch is delivered, save it as a Google Doc in the campaign's drafts folder with the Google Drive connector. If Vincent revises the batch in the same chat, update that same doc instead of making a new one.
+When the batch is delivered, save it as a Google Doc in the campaign's drafts folder with the Google Drive connector. If the creator revises the batch in the same chat, update that same doc instead of making a new one.
 
 1. **Find the folder.**
-   - Search `'1fjZbHHJ9m6u9O0TRGfMoXvUn_F9dvtfd' in ancestors and mimeType = 'application/vnd.google-apps.folder' and title contains '<brand or product>'` (UGC Deals).
+   - Search `'<campaigns root id>' in ancestors and mimeType = 'application/vnd.google-apps.folder' and title contains '<brand or product>'`. The campaigns root id is `drive.campaigns_root_id` in this repo's `config.json`; paste the real id into the skill.
    - Inside that folder, take its `1-Drafts` / `1_Drafts` child (`parentId = '<id>'`).
-   - If there's no match, more than one, or no drafts folder, ask Vincent which folder in one line. Don't create folders.
+   - If there's no match, more than one, or no drafts folder, ask the creator which folder in one line. Don't create folders.
 2. **Create the doc:** `create_file` with:
    - `parentId` = the drafts folder;
    - `title` = `Scripts – <Mon D> – <brand or product>` (for example `Scripts – Dec 15 – Ritual`);
    - `contentMimeType` = `text/markdown`, `textContent` = the doc body below.
 
    It converts to a Google Doc. If markdown is refused, send the same text as `text/plain`.
-3. **Tell Vincent** in one line: the doc's link and the folder it's in.
+3. **Tell the creator** in one line: the doc's link and the folder it's in.
 
 **Doc body rules (the nightly run reads these, so keep the labels exact):**
 - One `## ` heading per script or bank, numbered: `## 1. <short name>`.
@@ -45,7 +45,7 @@ When the batch is delivered, save it as a Google Doc in the campaign's drafts fo
 
 **trybe-physical-product-scripts:**
 - One `## ` per script, with `Hook:`, `On-screen text: none` (the Trybe default) and `Script:`.
-- Write text-variant lines only when the brand allows on-screen text and Vincent asked for them.
+- Write text-variant lines only when the brand allows on-screen text and the creator asked for them.
 
 **tiktok-shop-hook-matrix:**
 - `## Hooks`: one numbered line per hook in the form `Hook: <spoken> | On-screen text: <overlay> | [action]`. Clone hooks stay grouped.

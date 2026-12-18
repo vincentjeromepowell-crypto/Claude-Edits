@@ -1,4 +1,4 @@
-"""Hook text (level 3): the on-screen text from Vincent's own script or brief, never written here.
+"""Hook text (level 3): the on-screen text from the creator's own script or brief, never written here.
 
 Script docs sit in the campaign's 1-Drafts folder (the script skills save them there). Each script gives a
 spoken hook and its on-screen text:
