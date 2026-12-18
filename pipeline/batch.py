@@ -55,6 +55,64 @@ def download(fid, outdir):
     return dst
 
 
+def parse_source(src):
+    """'[Name=]part+part+...', each part a Drive link/id or a file, optionally with '[keep=5-14;20-22]'
+    (seconds in that part to keep whole). Returns (name or None, [(part, [(s, e), ...])]), or None for a plain source."""
+    m = re.fullmatch(r'\s*(?:([A-Za-z0-9_-]+)=)?(.+?)\s*', src)
+    name, body = m.group(1), m.group(2)
+    if name is None and '+' not in body and '[' not in body: return None
+    parts = []
+    for p in body.split('+'):
+        k = re.fullmatch(r'\s*(.+?)\s*(?:\[\s*keep\s*=\s*([0-9.;,\s-]+)\])?\s*', p)
+        rngs = [tuple(float(x) for x in r.split('-')) for r in re.split(r'[;,]', k.group(2) or '') if '-' in r]
+        parts.append((k.group(1), rngs))
+    return name, parts
+
+
+def join(files, out):
+    """Normalize each file to 1080x1920 30 fps (rotation applied, filled and centre-cropped), stereo 48 kHz, and join
+    them in order into one raw. Returns each part's length in the joined file."""
+    cmd, fl, cat = ['ffmpeg', '-v', 'error', '-y'], [], ''
+    for i, f in enumerate(files):
+        cmd += ['-i', f]
+        fl.append(f'[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1,format=yuv420p[v{i}]')
+        fl.append(f'[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}]'); cat += f'[v{i}][a{i}]'
+    fl.append(f'{cat}concat=n={len(files)}:v=1:a=1[v][a]')
+    subprocess.run(cmd + ['-filter_complex', ';'.join(fl), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16',
+                          '-preset', 'fast', '-c:a', 'aac', '-b:a', '192k', out], check=True)
+    lens = []   # each part as it lands in the join: video frames at 30 fps (concat follows the video)
+    for f in files:
+        d = float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration',
+                                  '-of', 'csv=p=0', f], capture_output=True, text=True).stdout)
+        lens.append(round(d * 30) / 30)
+    return lens
+
+
+def fetch_group(src, OUT):
+    """A joined source: download/locate each part, join them, translate keep ranges. Returns (dir, raw, keep)."""
+    name, parts = parse_source(src)
+    files = []
+    for p, _ in parts:
+        if os.path.exists(p): files.append(os.path.abspath(p)); continue
+        fid = drive_id(p)
+        if fid is None: raise RuntimeError(f'not a file or a Drive link: {p}')
+        pdir = os.path.join(OUT, '_parts', fid)
+        got = [f for f in os.listdir(pdir) if not f.startswith('.')] if os.path.isdir(pdir) else []
+        files.append(os.path.join(pdir, got[0]) if got else download(fid, pdir))
+    name = name or (slug(files[0]) + ('_joined' if len(files) > 1 else ''))
+    d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
+    if len(files) == 1:
+        raw, offs = files[0], [0.0]
+    else:
+        raw = os.path.join(d, f'{name}_joined.mp4')
+        meta = os.path.join(d, 'joined.json')
+        if not (os.path.exists(raw) and os.path.exists(meta) and json.load(open(meta))['files'] == files):
+            lens = join(files, raw); json.dump(dict(files=files, lens=lens), open(meta, 'w'), indent=1)
+        lens = json.load(open(meta))['lens']; offs = [sum(lens[:i]) for i in range(len(lens))]
+    keep = [(round(o + a, 3), round(o + b, 3)) for o, (_, rs) in zip(offs, parts) for a, b in rs]
+    return d, name, raw, keep
+
+
 def slug(path):
     return re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(path))[0]).strip('_') or 'video'
 
@@ -80,12 +138,16 @@ def add_captions(res, fast):
     return res
 
 
+def keep_arg(keep):
+    return ['--keep=' + ','.join(f'{a}-{b}' for a, b in keep)] if keep else []
+
+
 def recut(res, fast, scripts=None):
     """Re-run only the cut and render (after a rule change), reusing the stored download and transcript.
     scripts: script docs given on this run; they replace the stored ones (hook.json), so --recut --scripts
     adds hook text to a video first cut without it."""
     d = os.path.dirname(res['out']); P = lambda f: os.path.join(d, f); log = P('log.txt'); t0 = time.time()
-    run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), res['raw']], log)
+    run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), res['raw']] + keep_arg(res.get('keep')), log)
     if scripts is not None:               # scripts given on this run win over the stored ones
         res['hook'] = hooktext.apply(d, scripts)
     elif os.path.exists(P('hook.json')):  # the cut changed: match the hook text again
@@ -124,6 +186,15 @@ def process(src, OUT, fast, redo=False, captions=False, scripts=None):
 
 def _process(src, OUT, fast, redo=False, scripts=None):
     t0 = time.time()
+    if parse_source(src) is not None and not os.path.exists(src):   # joined parts and/or kept moments
+        try:
+            d, name, raw, keep = fetch_group(src, OUT)
+        except Exception as e:
+            return dict(source=src, error=str(e))
+        if os.path.exists(os.path.join(d, 'result.json')):
+            r = json.load(open(os.path.join(d, 'result.json')))
+            if r.get('source') == src: return recut(r, fast, scripts) if redo else r
+        return _cut(src, d, name, raw, keep, fast, scripts, t0)
     fid = None if os.path.exists(src) else drive_id(src)
     if fid is None and not os.path.exists(src):
         return dict(source=src, error='not a file or a Drive link')
@@ -148,12 +219,21 @@ def _process(src, OUT, fast, redo=False, scripts=None):
             return recut(r, fast, scripts) if redo else r
         if fid:
             os.replace(raw, os.path.join(d, os.path.basename(raw))); raw = os.path.join(d, os.path.basename(raw))
+        return _cut(src, d, name, raw, [], fast, scripts, t0)
+    except Exception as e:
+        return dict(source=src, name=tag, error=str(e))
+
+
+def _cut(src, d, name, raw, keep, fast, scripts, t0):
+    """Transcribe, cut and render one raw in folder d. keep: [(s, e)] raw seconds kept whole."""
+    res_path = os.path.join(d, 'result.json')
+    try:
         log = os.path.join(d, 'log.txt'); P = lambda f: os.path.join(d, f)
         run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-vn', '-ac', '1', '-ar', '16000', P('audio.wav')], log)
         t1 = time.time()
         run(PY + [os.path.join(HERE, 'transcribe_chunks.py'), P('audio.wav'), P('chunks.json')], log)
         t2 = time.time()
-        run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), raw], log)
+        run(['python3', os.path.join(HERE, 'autocut.py'), P('chunks.json'), P('audio.wav'), P('cut.json'), raw] + keep_arg(keep), log)
         hook = hooktext.apply(d, scripts) if scripts is not None else None    # your script's on-screen text, before the one render
         out = P(f'{name}_cut.mp4')
         run(PY + [os.path.join(HERE, 'render.py'), P('cut.json'), out] + (['--fast'] if fast else []), log)
@@ -163,12 +243,12 @@ def _process(src, OUT, fast, redo=False, scripts=None):
         spec = json.load(open(P('cut.json')))
         res = dict(source=src, name=name, raw=raw, out=out, raw_dur=raw_dur,
                    cut_dur=sum(s['dur'] for s in spec['segments']), segments=len(spec['segments']),
-                   lines=json.load(open(P('cut_report.json'))), hook=hook,
+                   lines=json.load(open(P('cut_report.json'))), hook=hook, keep=keep,
                    secs=dict(prep=round(t1 - t0, 1), transcribe=round(t2 - t1, 1), cut_render=round(t3 - t2, 1)))
         json.dump(res, open(res_path, 'w'), indent=1)
         return res
     except Exception as e:
-        return dict(source=src, name=tag, error=str(e))
+        return dict(source=src, name=name, error=str(e))
 
 
 def flags(line):

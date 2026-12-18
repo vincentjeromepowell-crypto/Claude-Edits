@@ -227,6 +227,23 @@ for it in items:
         if segs and s < segs[-1]['start'] + segs[-1]['dur']:        # padding overlapped the previous piece: join them
             segs[-1]['dur'] = round(e - segs[-1]['start'], 4); continue
         segs.append(dict(start=s, vstart=s, astart=s, dur=round(e - s, 4), text=it['text'], k=it['k']))
+# ---- moments kept whole (--keep=5-14,20.5-22): a spin wheel, a sound demo, a reveal with no talking ----------------
+# The cutter only keeps speech, so a moment with no talking is dropped as dead space ("um" over the wheel's dings).
+# Each range is kept whole, raw audio and all; speech pieces inside it are absorbed, pieces crossing its edges are
+# trimmed to the edge. Ranges are in the raw's own seconds (batch.py translates them for joined raws).
+KEEP = sorted((float(x.split('-')[0]), float(x.split('-')[1])) for x in opt.get('keep', '').split(',') if '-' in x)
+for ks, ke in KEEP:
+    ks, ke = round(ks * FPS) / FPS, round(ke * FPS) / FPS
+    out = []
+    for g in segs:
+        gs, ge = g['start'], g['start'] + g['dur']
+        if ge <= ks or gs >= ke: out.append(g); continue
+        if gs < ks: out.append(dict(g, dur=round(ks - gs, 4)))
+        if ge > ke: out.append(dict(g, start=ke, vstart=ke, astart=ke, dur=round(ge - ke, 4)))
+    out.append(dict(start=ks, vstart=ks, astart=ks, dur=round(ke - ks, 4), text='[kept whole]', k=-1))
+    segs = sorted((g for g in out if g['dur'] >= 2 / FPS), key=lambda g: g['start'])
+    items.append(dict(k=-1, s=ks, e=ke, text='[kept whole: no talking]', n=0, conf=1.0, keep=True, why='--keep range', words=[]))
+items.sort(key=lambda it: it['s'])
 t = 0
 for s in segs: s['out_t'] = round(t, 3); t += s['dur']
 spec = dict(main=args[3] if len(args) > 3 else 'main/main.mov', frames=sum(round(s['dur'] * FPS) for s in segs),

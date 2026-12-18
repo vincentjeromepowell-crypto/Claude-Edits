@@ -178,6 +178,28 @@ The first run found two misses:
 
 Each fix flipped only its target lines. Every output was re-transcribed, and every line is said once.
 
+### Several raws into one video, and moments kept whole
+
+A source can join several raws into one video, and keep moments with no talking that the cutter would drop:
+
+```
+python3 -I pipeline/batch.py OUTDIR "SpinWheelA=<7089>[keep=5-14]+<7090>+<demo>" "DearUniverse=<hook>+<call>+<cta>"
+```
+
+- **`Name=`** names the video's folder (optional; otherwise the first part's name + `_joined`).
+- **`a+b+c`** joins the parts in that order (Drive links, ids or files) into one raw, `<Name>_joined.mp4`: each part is
+  rotated, filled and centre-cropped to 1080x1920 at 30 fps, audio 48 kHz stereo. Then the usual cut runs on the whole
+  thing, so dead space, retakes and captions work across the parts. Parts download once into `OUTDIR/_parts/`.
+- **`[keep=5-14]`** after a part keeps those seconds of that part whole, raw audio and all (`;` between several ranges).
+  For a spin wheel, a product sound, a reveal. Speech inside the range is absorbed; speech crossing its edges is trimmed
+  to the edge. The ranges are translated to the joined raw's time, stored in `result.json`, and reapplied on `--recut`.
+  A single raw works too: `"<id>[keep=5-14]"`. It's `autocut.py --keep=5-14,20-22` underneath.
+- Quote the source in the shell (the brackets). Works the same in a `--list` file, one video per line.
+
+**Tested** on the Arnold batch (Dec 2026): Spin Wheel A (3 raws, wheel kept 5-14 s) and Dear Universe (4 raws) came out
+at 1595 and 1173 frames, the same as the versions joined and patched by hand; a recut kept the wheel; a keep range in the
+second part landed at the first part's length + 5 s.
+
 ## Level 2: captions (automatic, optional per campaign)
 
 `captions.py` adds the Sideshift caption track to a finished cut. With `--captions`, `batch.py` runs it after the cut, and the overnight runner runs it according to `overnight.json`.

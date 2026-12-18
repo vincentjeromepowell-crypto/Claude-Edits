@@ -62,6 +62,7 @@ Validated on the Sideshift video: it kept the same 20 lines as Vincent's human e
    - It's resumable: rerun the same command after an interruption and finished videos are skipped.
    - Expect about 2.5 min per 3-min raw on a 4-core session. Tell Vincent the estimate before a long batch.
    - Keep `--jobs 1` (the default). One video already saturates the machine.
+   - **One video from several raws** (hook, demo, CTA filmed separately), or a **moment with no talking** to keep (a spin wheel, a sound demo): one source per video, `"Name=<raw>+<raw>[keep=5-14]+<raw>"`. Parts join in order; `[keep=s-e]` keeps those seconds of that part whole. Match raws to the script by their transcripts and a frame sheet, not file names. Details: `pipeline/README.md`, "Several raws into one video".
 4. **Review before delivering.** Open `output/<batch-name>/batch.json` (or `review.html`) and read the rows the review page flags ⚑:
    - dropped filler-only bursts;
    - dropped false starts;
