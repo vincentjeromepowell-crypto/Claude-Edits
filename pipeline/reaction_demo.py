@@ -141,6 +141,16 @@ def read_clip(path, clip, start, n):
     k = len(fr) // (W * H * 3)
     frames = fr[:k * W * H * 3].reshape(k, H, W, 3)
     if k == 0: sys.exit(f'{path}: no frames at {start}s')
+    if clip.get('end'):                                  # reaction ends before 3 s: freeze the last good frame
+        m = max(1, min(n, round((clip['end'] - start) * FPS)))
+        if k >= m and m < n:
+            frames = np.concatenate([frames[:m], np.repeat(frames[m - 1:m], n - m, 0)])[:n]
+            for j in range(m, n):                        # slow push-in so the hold does not look dead
+                z = 1 + 0.04 * (j - m + 1) / (n - m)
+                ch, cw = round(H / z), round(W / z)
+                y0, x0 = (H - ch) // 2, (W - cw) // 2
+                frames[j] = cv2.resize(frames[j][y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_CUBIC)
+            k = n
     if k < n:                                            # clip ends early: hold the last frame
         frames = np.concatenate([frames, np.repeat(frames[-1:], n - k, 0)])
     return frames[:n]
@@ -195,20 +205,32 @@ def assign_clips(cfg, hooks):
     """Each hook gets a clip of its mood (or its pinned clip), none used twice. Stops if a mood runs out."""
     lib = cfg['reaction_clips']
     used, plan, problems = set(), {}, []
+    ok = lambda c: c.get('check') == 'pass' or (c.get('check') == 'brand_ok' and cfg.get('brands_allowed'))
+    count = {}
     for h in hooks:
         if h.get('clip'):
             c = next((c for c in lib if c['file'] == h['clip']), None)
             if not c: problems.append(f'hook {h["id"]}: pinned clip {h["clip"]} is not in reaction_clips')
-            elif c['file'] in used: problems.append(f'hook {h["id"]}: pinned clip {c["file"]} already used')
-            else: used.add(c['file']); plan[h['id']] = c
-    for h in hooks:
+            elif c['file'] in used and not cfg.get('allow_reuse'): problems.append(f'hook {h["id"]}: pinned clip {c["file"]} already used')
+            else: used.add(c['file']); plan[h['id']] = c; count[c['file']] = count.get(c['file'], 0) + 1
+    for h, backup in [(h, False) for h in hooks] + [(h, True) for h in hooks]:   # exact-mood hooks first, backups second
         if h['id'] in plan or h.get('clip'): continue
         mood = cfg['moods'][h['mood']] if h.get('mood') in cfg['moods'] else [h.get('mood')]
-        c = next((c for c in lib if c.get('check') == 'pass' and c['mood'] in mood and c['file'] not in used), None)
+        chain = mood + [m for m in cfg.get('mood_fallback', {}).get(h.get('mood'), []) if m not in mood]
+        c = None
+        for m in (chain if backup else mood):                                  # best mood first, then the backups; no reuse while a fresh clip exists
+            c = next((c for c in lib if ok(c) and c['mood'] == m and c['file'] not in used), None)
+            if c: break
+        if c is None and not backup: continue
+        if c is None and cfg.get('allow_reuse'):         # pool exhausted: reuse the least-used clip of the best mood that has one
+            for m in chain:
+                pool = [c for c in lib if ok(c) and c['mood'] == m]
+                if pool: c = min(pool, key=lambda c: count.get(c['file'], 0)); break
         if not c:
-            problems.append(f'hook {h["id"]} ("{h["text"]}"): no unused clip that passed the check with mood {mood}')
+            problems.append(f'hook {h["id"]} ("{h["text"]}"): no usable clip with mood {chain}')
         else:
-            used.add(c['file']); plan[h['id']] = c
+            used.add(c['file']); plan[h['id']] = c; count[c['file']] = count.get(c['file'], 0) + 1
+            if c['mood'] not in mood: print(f'  hook {h["id"]}: backup expression "{c["mood"]}" ({c["file"]})')
     return plan, problems
 
 
@@ -509,16 +531,19 @@ def main():
     for h in hooks:
         c = plan.get(h['id'])
         if not c: continue
-        if c.get('check') != 'pass':
+        if not (c.get('check') == 'pass' or (c.get('check') == 'brand_ok' and cfg.get('brands_allowed'))):
             problems.append(f'hook {h["id"]}: clip {c["file"]} has no "check": "pass" (look at every frame first)')
             continue
         path = ensure(os.path.join(P['reaction_library'], c['file']), c.get('drive_id'))
-        if c['start'] + cfg['timing']['reaction'] > probe_duration(path) + 0.05:
+        if (c.get('end') or c['start'] + cfg['timing']['reaction']) > probe_duration(path) + 0.05:
             problems.append(f'hook {h["id"]}: {c["file"]} is shorter than start + 3 s'); continue
         if a.sheets:
             contact_sheet(cfg, c, path, c['start'], n, os.path.join(P['output'], '_checks', f'clip_hook{h["id"]:02d}.jpg'))
         words = ocr_gate(cfg, c, path, c['start'], n)
-        if words:
+        words = {w: t for w, t in words.items() if w not in c.get('ocr_ignore', [])}   # reviewed false positives, listed in the config
+        if words and c.get('check') == 'brand_ok':
+            print(f'  hook {h["id"]}: brand text allowed for this campaign: ' + ', '.join(f'"{w}"' for w in list(words)[:6]))
+        elif words:
             problems.append(f'hook {h["id"]}: OCR read text in {c["file"]} {c["start"]}-{c["start"] + 3}s: '
                             + ', '.join(f'"{w}" at {t[0]}s' for w, t in list(words.items())[:6]))
     if problems:

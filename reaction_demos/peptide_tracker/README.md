@@ -60,3 +60,9 @@ into `_checks/` for a look. If the brand sends new screens, re-run both and upda
 - Highlight: rounded rectangle, 6 px white outline with a thin dark halo, no fill; it moves with the push-in.
 - Timing: reaction 0-3 s; beats 2.1 s each, the last 2.6 s; hard cuts; push-in 100% to 108% (beats 1-2 are
   one continuous shot that pans down the Today screen).
+
+## Clip rules (updated)
+- `brands_allowed: true` (tech UGC): clips marked `brand_ok` may show brands; OCR text on them is logged, not failed. Whiteboard writing stays out (crop or skip).
+- `mood_fallback` lists backup expressions per mood; exact-mood hooks are assigned first. `allow_reuse` lets a clip repeat only when the whole pool is used.
+- Per clip `start` / `end`: the reaction must hold to the end of its window. If `end` is under start + 3 s the last frame is held with a slow push-in.
+- `ocr_ignore`: OCR words reviewed by eye and cleared (listed with the reason in the clip note).
