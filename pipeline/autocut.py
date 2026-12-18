@@ -39,6 +39,9 @@ def sim(a, b):
     if not ca: return 0
     na, nb = nums(a), nums(b)
     if na and nb and not (na & nb) and len(A) >= 4: return 0   # parallel lines, not a retake: "golden at 3" / "and golden at 9"
+    if len(A) == len(B) <= 4:   # short parallel lines in a list: "arnold make plan" / "arnold make food" (Caveman, Dec 2026)
+        fz = lambda x, ys: any(x == y or difflib.SequenceMatcher(None, x, y).ratio() > .8 for y in ys)
+        if [x for x in ca if not fz(x, cb)] and [y for y in cb if not fz(y, ca)]: return 0
     full = difflib.SequenceMatcher(None, A, B).ratio()
     same_first = difflib.SequenceMatcher(None, A[0], B[0]).ratio() >= 0.65 if A and B else False  # a false start opens the same way
     if not same_first and len(A) >= 4 and len(A) < len(B):   # first word misheard differently each take: "jogba can build" ~ "jobbot can build"
@@ -68,7 +71,7 @@ for i, it in enumerate(items):
             break
         if j == i + 1 and it['n'] <= 5 and b['s'] - it['e'] < 4:   # short fragment right before a restart
             fa, fb = it['text'].split()[0], b['text'].split()[0]
-            same_open = fa not in ('and', 'so', 'but') and fa[:4] == fb[:4] and it['conf'] < 0.85   # "that's how..." -> "that taught..."
+            same_open = fa not in ('and', 'so', 'but', 'you', 'i', 'we', 'he', 'she', 'it', 'they') and fa[:4] == fb[:4] and it['conf'] < 0.85 and it['n'] < len(b['text'].split())   # a false start is shorter than the restart   # "that's how..." -> "that taught..."
             A, head = it['text'].split(), b['text'].split()[:7]          # fragment's last two words restart the next line:
             tail = ' '.join(A[-2:]) if len(A) >= 2 else ''              # "tell me exactly" -> "that taught me exactly what"
             pairs = [' '.join(head[q:q + 2]) for q in range(len(head) - 1)]
@@ -224,6 +227,23 @@ for it in items:
         if segs and s < segs[-1]['start'] + segs[-1]['dur']:        # padding overlapped the previous piece: join them
             segs[-1]['dur'] = round(e - segs[-1]['start'], 4); continue
         segs.append(dict(start=s, vstart=s, astart=s, dur=round(e - s, 4), text=it['text'], k=it['k']))
+# ---- moments kept whole (--keep=5-14,20.5-22): a spin wheel, a sound demo, a reveal with no talking ----------------
+# The cutter only keeps speech, so a moment with no talking is dropped as dead space ("um" over the wheel's dings).
+# Each range is kept whole, raw audio and all; speech pieces inside it are absorbed, pieces crossing its edges are
+# trimmed to the edge. Ranges are in the raw's own seconds (batch.py translates them for joined raws).
+KEEP = sorted((float(x.split('-')[0]), float(x.split('-')[1])) for x in opt.get('keep', '').split(',') if '-' in x)
+for ks, ke in KEEP:
+    ks, ke = round(ks * FPS) / FPS, round(ke * FPS) / FPS
+    out = []
+    for g in segs:
+        gs, ge = g['start'], g['start'] + g['dur']
+        if ge <= ks or gs >= ke: out.append(g); continue
+        if gs < ks: out.append(dict(g, dur=round(ks - gs, 4)))
+        if ge > ke: out.append(dict(g, start=ke, vstart=ke, astart=ke, dur=round(ge - ke, 4)))
+    out.append(dict(start=ks, vstart=ks, astart=ks, dur=round(ke - ks, 4), text='[kept whole]', k=-1))
+    segs = sorted((g for g in out if g['dur'] >= 2 / FPS), key=lambda g: g['start'])
+    items.append(dict(k=-1, s=ks, e=ke, text='[kept whole: no talking]', n=0, conf=1.0, keep=True, why='--keep range', words=[]))
+items.sort(key=lambda it: it['s'])
 t = 0
 for s in segs: s['out_t'] = round(t, 3); t += s['dur']
 spec = dict(main=args[3] if len(args) > 3 else 'main/main.mov', frames=sum(round(s['dur'] * FPS) for s in segs),

@@ -7,7 +7,7 @@
 
 | File | Shows | Length | Use | Id |
 |---|---|---|---|---|
-| (B-roll) Arnold + health app.mp4 | Arnold app screen recording montage: chat setting goals, Apple Health access screen, plan, then the orange kettlebell voice-call screen "Hey, it's Arnold. What's up?" | 12.9 s | card slot; speed 1-2 | `1kIS2rphRdhKZRxD8pdtzmO8ONuqsv7IE` |
+| (B-roll) Arnold + health app.mp4 | Arnold app screen recording montage: chat setting goals, Apple Health access screen, plan, then the orange kettlebell voice-call screen "Hey, it's Arnold. What's up?" | 12.9 s | card slot; speed 1-2. 0-1.4 s chat shows his height/weight (skip); 1.4-4.0 day-by-day plan (kcal, protein); 4.0-5.6 Apple Health screens; 6.2-8.0 "Build muscle" picked; 8.0-12.9 call screen, kettlebell "Hey, it's Arnold. What's up?". Top 4% shows a date: crop it. | `1kIS2rphRdhKZRxD8pdtzmO8ONuqsv7IE` |
 | IMG_6920.MOV | Grey knit beanie, St. Louis hoodie: tapes his mouth with blue tape, then sits head in hand at the laptop (78 s) | 78.0 s | copy of Tech UGC Reaction/Taped mouth 2 | `19A0BnIdUHMclg8qy0xH54q8nd3AvqCJO` |
 | IMG_7070.PNG | Arnold onboarding screenshot: "hey, I'm Arnold" intro + Let's do it button | image | card slot | `18uK_oQzsHrcj5lvWxJSKIszmFUhotJGt` |
 | IMG_7071.PNG | Arnold onboarding: asks his name (Vincent) and birthday picker | image | card slot **Blur:** his birthday in the picker: blur it or leave this one out | `1cAKkqHW4heylAudVaSr3DHSyXBChvYW1` |
@@ -25,7 +25,7 @@
 | File | Shows | Length | Use | Id |
 |---|---|---|---|---|
 | 1796220806560-8p0m0c.mp4 | Downloaded AI ad: fake news alert "man loses 120 lbs to win back wife", couch scene, Chisel physique picker on a phone, wedding and beach shots | 36.7 s | reference only: someone else's ad, not to reuse | `1_DMohHAjXgob6P5Keh4DMz3461UCbpYF` |
-| IMG_6919.MOV | Grey knit beanie: tapes his mouth with duct tape, then sits at the laptop with head in hand (52 s) | 52.3 s | hook | `1WV6DtsFu5-Am1sl836g_aVjjB6U5QLZO` |
+| IMG_6919.MOV | Grey knit beanie: tapes his mouth with duct tape, then sits at the laptop with head in hand (52 s) | 52.3 s | hook. Tape format: taping full screen from 11.5 s (tape on ~14 s); head in hand at the laptop 19-48 s (top window from y=380). | `1WV6DtsFu5-Am1sl836g_aVjjB6U5QLZO` |
 | IMG_6920.MOV | Same clip as Arnold AI/IMG_6920.MOV (blue tape) | 78.0 s | copy of Tech UGC Reaction/Taped mouth 2 | `1XvtrEhyVKoEgiMQyStjFSVDYrNJq0UVl` |
 | IMG_7130.MOV | Phone in hand, App Store 'Today' tab open (a TikTok LIVE Fest feature card at top); thumb hovers, nothing typed yet. | 5.5 s | Start of the App Store download sequence: 'go to the App Store'. Other apps' cards are visible; keep it short. | `1TLPqnJfxGwflVrgo-N_78cY8Wyyp0zf4` |
 | IMG_7131.MOV | Searches 'chisel' in the App Store, results list, taps into the Chisel: Build Your Physique page (4.2 stars, 'Build your dream body' screenshots). | 7.7 s | 'Search Chisel in the App Store' — clean product-page reveal ~4-7 s. | `1NuzFh0nxuzgnMPH2WJrDmbwfPkDA57Qk` |

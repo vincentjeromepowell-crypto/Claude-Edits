@@ -181,8 +181,8 @@
 | IMG_5823.MOV | Cream beanie: typing on the laptop, then points a finger up (idea) | 5.0 s | cutaway for an idea / solution | `1Gck5oYtEUgePH7EYZdfG5TiVe2b5UfAb` |
 | IMG_6817.MOV | Grey knit beanie, St. Louis hoodie, side angle at a laptop: typing, then excited fist pump, looks at camera | 8.8 s | reaction cutaway (win part) | `1mbveGb04neD5t1CrhgufYnp-C6SiQOZg` |
 | Shocked 1 | Black tee: big shock, hands on head, leans back, mouth open | 5.1 s | reaction cutaway; strong | `1lhYxtQd-sLfEEV90ZhCDaeAuCQyh4cSH` |
-| Taped mouth | Maroon New York hoodie: tapes his mouth with duct tape, then sits at the laptop with tape on (35 s) | 35.4 s | hook / pattern interrupt | `1pVdXfVN-fWUDVu3wF2aV4Giby9JoiFWA` |
-| Taped mouth 2 | Grey knit beanie, St. Louis hoodie: tapes his mouth with blue tape, then sits head in hand at the laptop (78 s) | 78.0 s | hook; pick a few seconds | `1FdfohU43p95rzrpR3c4dKp5czQGxE1Rq` |
+| Taped mouth | Maroon New York hoodie: tapes his mouth with duct tape, then sits at the laptop with tape on (35 s) | 35.4 s | hook / pattern interrupt. Tape format: taping full screen 0.8-3.8 s; tape on, looking at the laptop 4-35 s, no head in hand (top window from y=450). | `1pVdXfVN-fWUDVu3wF2aV4Giby9JoiFWA` |
+| Taped mouth 2 | Grey knit beanie, St. Louis hoodie: tapes his mouth with blue tape, then sits head in hand at the laptop (78 s) | 78.0 s | hook; pick a few seconds. Tape format: taping full screen from 17.5 s (tape on by ~20 s); head in hand at the laptop 29-78 s (split-screen top window from y=380 of 1920). | `1FdfohU43p95rzrpR3c4dKp5czQGxE1Rq` |
 
 ## Waking Up
 

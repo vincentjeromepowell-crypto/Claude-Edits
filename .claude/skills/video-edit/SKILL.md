@@ -31,6 +31,7 @@ Validated on the Sideshift video: it kept the same 20 lines as the original huma
 - Details: `pipeline/README.md`, "Level 2".
 
 **Hook text (level 3):** only from the creator's script or brief, never written by you.
+- Snapchat-style bar (white text on a translucent black strip): add `Hook text style: snapchat` under the on-screen text.
 - Save the script doc's text to a file and add `--scripts=<file>[,<file>]` to `batch.py`.
 - Each cut is matched to the script whose spoken hook it opens with. That script's `On-screen text:` goes on screen word for word.
 - No match, or no on-screen text line, means no hook text. Say so; don't invent one.
@@ -63,6 +64,7 @@ Validated on the Sideshift video: it kept the same 20 lines as the original huma
    - It's resumable: rerun the same command after an interruption and finished videos are skipped.
    - Expect about 2.5 min per 3-min raw on a 4-core session. Tell the creator the estimate before a long batch.
    - Keep `--jobs 1` (the default). One video already saturates the machine.
+   - **One video from several raws** (hook, demo, CTA filmed separately), or a **moment with no talking** to keep (a spin wheel, a sound demo): one source per video, `"Name=<raw>+<raw>[keep=5-14]+<raw>"`. Parts join in order; `[keep=s-e]` keeps those seconds of that part whole. Match raws to the script by their transcripts and a frame sheet, not file names. Details: `pipeline/README.md`, "Several raws into one video".
 4. **Review before delivering.** Open `output/<batch-name>/batch.json` (or `review.html`) and read the rows the review page flags ⚑:
    - dropped filler-only bursts;
    - dropped false starts;
@@ -236,6 +238,10 @@ When a script doc has `[IMG-ID]` cues with Gemini prompts (`**IMG-WJ1:** *"Reali
 - Look at every image before placing it, then place it with `"slot": "above"` on the line the image shows.
 - The key is a network secret on the editing environment (host `generativelanguage.googleapis.com`, header `x-goog-api-key`). If the script says the key is missing, tell the creator to add it there; never ask for it in chat.
 - Details: `pipeline/README.md`, "AI images".
+
+## Taped-mouth split screen (built)
+
+For the "watch me do … with one hand" tape format: `python3 -I pipeline/tape.py PLAN.json OUTDIR`. Taping clip full screen with the hook text for 3 s, then the creator on top and the app recording on the bottom, captions from the script, music only. Plan format in `pipeline/README.md`, "Taped-mouth split screen". Tape clips live in the campaign assets (`catalog.py find tape`).
 
 ## Not built yet
 

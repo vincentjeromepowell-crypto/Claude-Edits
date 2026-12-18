@@ -914,7 +914,7 @@
    "plan",
    "screen recording"
   ],
-  "use": "card slot; speed 1-2",
+  "use": "card slot; speed 1-2. 0-1.4 s chat shows his height/weight (skip); 1.4-4.0 day-by-day plan (kcal, protein); 4.0-5.6 Apple Health screens; 6.2-8.0 \"Build muscle\" picked; 8.0-12.9 call screen, kettlebell \"Hey, it's Arnold. What's up?\". Top 4% shows a date: crop it.",
   "blur": "",
   "notes": ""
  },
@@ -939,7 +939,7 @@
    "pattern interrupt",
    "laptop"
   ],
-  "use": "hook; same clip as Tech UGC Reaction/Taped mouth 2",
+  "use": "hook; same clip as Tech UGC Reaction/Taped mouth 2. Tape format: taping full screen from 17.5 s (tape on by ~20 s); head in hand at the laptop 29-78 s (split-screen top window from y=380 of 1920). Used in Arnold tapes, Dec 2026.",
   "blur": "",
   "notes": "",
   "dup_of": "Tech UGC Reaction/Taped mouth 2"
@@ -1243,7 +1243,7 @@
    "pattern interrupt",
    "laptop"
   ],
-  "use": "hook",
+  "use": "hook. Tape format: taping full screen from 11.5 s (tape on ~14 s); head in hand at the laptop 19-48 s (top window from y=380).",
   "blur": "",
   "notes": ""
  },
@@ -10983,7 +10983,7 @@
    "pattern interrupt",
    "laptop"
   ],
-  "use": "hook / pattern interrupt",
+  "use": "hook / pattern interrupt. Tape format: taping full screen 0.8-3.8 s; tape on, looking at the laptop 4-35 s, no head in hand (top window from y=450).",
   "blur": "",
   "notes": ""
  },
@@ -11010,7 +11010,7 @@
    "laptop",
    "tired"
   ],
-  "use": "hook; pick a few seconds",
+  "use": "hook; pick a few seconds. Tape format: taping full screen from 17.5 s (tape on by ~20 s); head in hand at the laptop 29-78 s (split-screen top window from y=380 of 1920).",
   "blur": "",
   "notes": ""
  },
