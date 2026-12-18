@@ -110,11 +110,12 @@ retakes can't be seen; per-burst they can.
    - "Same thing" means the word-level match is at least 0.60 and at least 60% of the distinctive (non-stop) words recur.
    - A line that is the opening of a later one also counts, by words or by letters ("…making content" → "…making money with content", "and build your plane" → "and build you a plan…").
      The opening-match only applies when both lines start with the same word, so a short step isn't swallowed by a later line that merely shares letters ("open Claude" ≠ "now Claude and OpenArt are connected").
+     Two lines with different numbers are never a retake when both have 4+ words: "this is a golden retriever at 3" / "and this is a golden retriever at 9" matched 0.87 and the hook was dropped (Wuffes Dec 2026). Number words (three, nine…) count as numbers.
      If the first words differ only because a brand name was misheard differently in each take, the opening match is made from the second word on, when the line has 4+ words and those words match at least 0.75 ("jogba can build a schedule" → "jobbot can build a scheduled task every single week", JogBot Dec 2026).
 4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
    - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
    - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
-   - or the fragment is 1–2 words, transcribed with confidence under 0.5, and the next line starts within 1 s ("bye gay" → "I hate gatekeeping").
+   - or the fragment is 1–2 words, transcribed with confidence under 0.5, and the next line starts within 1 s ("bye gay" → "I hate gatekeeping"), and the next line has 3+ words. A 1–2 word next line means a list being read item by item: "plus chondroitin" (conf 0.48) / "MSM" / "and hyaluronic acid" was dropped as a mumble before this (Wuffes Dec 2026).
    - or the fragment is 3+ words, cut off mid-word, and everything before its last word is the opening of the next line ("and submit the roo-" → "and submit the removal request for me", JogBot Dec 2026).
 5. **Restarts inside a line:** an immediately repeated phrase inside one burst keeps only its last copy.
    - It handles "you then, you then, you're then going…" and "he's going to be messaging you, he's going to be messaging you throughout the day".
@@ -195,6 +196,7 @@ python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + capt
 - **Face check:** a face detector (YuNet, `assets/face_detection_yunet_2023mar.onnx`, MIT) reads a frame every ~2 s (7 to 40 frames) and takes the 90th percentile of the face-box bottom, so the line clears the chin where it sits lowest. (It used the median of 7 frames until IMG_7054: the chin sat at ~950 for the first half and ~840 after, and the median put the first half's captions on the chin.) The baseline goes 290 px below that point. If that lands above 1150 or below 1380, it's held at the limit and the cut gets a note. With no face found (screen recordings, voiceovers), the captions sit at 1230 and the note says so. On IMG_7054 the chin sits at 937, so the line lands at 1227, where he circled.
 - **Timing:** each caption is drawn once as a PNG. A numbered image sequence (one link per video frame) is overlaid in the same single encode as the cut, so caption n is on screen for exactly its frames. On the Sideshift cut, all 78 caption changes land on the exact frame.
 - **Outputs:** `<name>_captions.mp4`, `<name>.srt` (to restyle in CapCut if a brand wants a different look), `captions.json` (cues, baseline, note).
+- **Corrections:** `--fix="Woof's=Wuffes,crondoidin=chondroitin,muzzle=mussel"` replaces misheard words (case-insensitive, punctuation kept). They're saved in `caption_fixes.json` beside the cut, so a recut or overlay re-render keeps them. Use it for brand and ingredient names the model can't know; never to change what he actually said.
 - **Known limit:** the speech model occasionally mishears a word (on the Sideshift cut: "five-figure money" for "five-figure months"). Skim the captioned copy before it goes out.
 - **Raw already deleted:** the captions are drawn onto the finished cut instead (one more encode, crf 16), with the same timing.
 
@@ -263,7 +265,13 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Timing:** comes on at the `at` words (0.1 s early), comes off at the `until` words or 0.4 s after the `at` words, at least 1.5 s, never past the next overlay in its slot. Words are matched in the cut's own transcript (`caption_words.json`), because the raw's words mapped onto the cut drop a word at some cut edges ("type this prompt" came out as "this prompt").
 - **Layout,** measured from the @jackiesdiary7 $90/hr reel: phone card 338 px wide at (90, 215), max 740 tall; wide card 410 wide at (41, 293); logo 205 square at (760, 410). Square corners, no shadow. Overlays sit under captions and hook text.
 - **Recordings** play from `start` at `speed`, and hold their last frame if they run out. They're padded with `tpad`, not re-timed with a pts offset: an offset made the overlay filter's frame count skip ~80 frames and the recording never showed in its window.
-- **Blur:** `"blur": [[x, y, w, h]]` (fractions of the source) blurs boxes before scaling (boxblur 40), for company names on payout screens, emails or account numbers. A box stays put, so for a scrolling list blur the whole name column under the header. IMG_7054's wallet recording: `[[0.212, 0.15, 0.483, 0.85]]` hides every company name and keeps every amount sharp.
+- **Blur:** `"blur": [[x, y, w, h]]` (fractions of the source) blurs boxes before scaling (boxblur 40, less on a box too small for 40: ffmpeg refuses a radius over half the box's colour-plane size, which a 165×100 px logo box hit), for company names on payout screens, emails or account numbers. A box stays put, so for a scrolling list blur the whole name column under the header. IMG_7054's wallet recording: `[[0.212, 0.15, 0.483, 0.85]]` hides every company name and keeps every amount sharp.
+- **Above / below his head (`"slot": "above"` / `"below"`):** sized to fit the free space and centred.
+  - Where the space is: his face is found with YuNet on 3 raw frames across that overlay's own seconds, using the most confident face, not the biggest (his NYC hoodie print scored 0.71 as a "face" and put his chin at y=1438). The head top is the face box top minus 0.55 × its height, to allow for a beanie.
+  - `above`: from y=130 (under the top bar) to 16 px above his head.
+  - `below`: from 16 px under his chin to 1305 px. The captions then move to their lowest line, 1380.
+  - A gap under 180 px gets a ⚑.
+  - Made for the Wuffes edit (Dec 2026). Vincent's rule: no overlay covers his face, except a cutaway.
 - **Place it yourself:** `x`, `y`, `w` override the slot (height follows the source), e.g. a wide leaderboard strip shown larger.
 - **Cutaways, two looks:** `full` fills the frame (the tech-UGC look). The source is cropped from the centre to 9:16 and scaled to 1080×1920; before this, a tall phone recording, 1180×2556, was fitted by height and left a 194 px strip of his face on the right. `center` is the influencer look, a card inside 80% × 80% of the frame, centred, with 40 px rounded corners. The corners are an alpha mask drawn once and alphamerged before the padding. A plan-level `"cutaway": "center"|"fill"` switches every cutaway at once. Cutaways in either slot never overlap each other. If a `full` overlay has `blur` boxes, it gets a ⚑, because the crop moves them.
   **Tested** on IMG_7055 (Vugola "Please. Just. Post."): 5 cutaways rendered both ways and checked frame by frame.
@@ -337,6 +345,24 @@ Not built: zooms or moves on the backgrounds, transitions (the reference cuts ha
   `cut.json` "music" (+ `music.json` for recuts); `render.py` loudness-matches it to his voice (the raw's LUFS) and
   applies the volume, so 0.18 lands ~15-18 dB under him whatever the song's mastering (measured -18.1 dB on IMG_7056),
   with a 1.5 s fade-out. The greenscreen composite is made without the music, so the song is mixed once, on top.
+
+## AI images (`gemini_image.py`)
+
+Makes the script doc's `[IMG-ID]` images straight from Google's Gemini API, one PNG per prompt.
+
+```
+python3 -I pipeline/gemini_image.py script.txt output/<batch>/assets      # every IMG-ID: "prompt" in the doc
+python3 -I pipeline/gemini_image.py --prompt="..." --id=IMG-X output/<batch>/assets
+python3 -I pipeline/gemini_image.py --models                              # image models the key can use
+```
+
+- **Model:** the newest Gemini `flash-image` model the key lists, unless `--model=` names one. Each image's model and prompt are logged in `gemini_images.json`.
+- **Shape:** the ratio written in the prompt ("… No text, no logos. 16:9."), else 16:9; `--aspect=` overrides.
+- **Key:** a network secret on the environment (host `generativelanguage.googleapis.com`, header `x-goog-api-key`), added by the proxy; `GEMINI_API_KEY` is used instead when set.
+- **"Same" prompts:** a prompt that says "same" ("Same driveway, soft evening light") goes with the image before it as a reference, plus one fixed note: keep only what the prompt calls same; pose, camera angle, light and age follow the prompt. The prompt itself is never changed. Remaking the earlier image remakes this one. `--ref=<file>` sets one by hand, `--no-ref` turns it off, `--redo=IMG-WJ2` remakes just that one.
+  Tested on Wuffes IMG-WJ2 (Dec 2026). With no reference it was a different place (a gravel lane). A note that said "keep the same place, dog…" copied the young dog. A note that said "only what the prompt calls same" still copied the leap pose and the daylight. The final note matched the driveway, truck and senior dog. A reference still carries its light: the "evening" stayed daylight.
+- **Check every image** for text and logos before placing it, even when the prompt says "no text, no logos": IMG-WJ2 put a Ford logo on the tailgate. Blur it in the overlay plan (`"blur": [[x, y, w, h]]`) or remake it.
+- **Placement:** `[IMG]` cues use `"slot": "above"` (see Level 4). Full width (960 px) covered his forehead in the first Wuffes edit.
 
 ## Overnight runner
 

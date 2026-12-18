@@ -1,6 +1,6 @@
 # Campaign assets catalog
 
-257 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
+260 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
 
 
 ## Tech UGC/Arnold AI
@@ -371,6 +371,14 @@
 | IMG_6606.MOV | Straight razor flipped open and closed in hand (7 s) | 7.1 s | cutaway | `1kQndaOOPqWLcg3S7YZefT3xteI_3jqSk` |
 | IMG_6607.MOV | Bathroom mirror, navy tee: applying gel and shaving with the Beard Club razor (1:42) | 102.0 s | cutaway; long, take parts | `11XrnWMXxYHy9bWJw7AECDqKqTYd32mAa` |
 | IMG_6609.MOV | Bathroom mirror: trimming his beard with the Beard Club trimmer (31 s) | 31.1 s | cutaway | `1UL8BPCFd3XZyuGncY122QninYcU0QYIx` |
+
+## Trybe/Wuffes
+
+| File | Shows | Length | Use | Id |
+|---|---|---|---|---|
+| IMG_7124.MOV | Indoors, wood floor: a gray-and-white pit bull on a gray dog bed; hand opens a green Wuffes tub, pit bull comes over and takes a chew from his hand. | 30.4 s | Wuffes feeding b-roll, but this dog is the pit bull, NOT the golden: don't use on lines about 'my golden'. | `1MyGlUOwibVlXx7WToUorMPcu6C5EFCjS` |
+| IMG_7125.MOV | Outdoor patio: he holds the green Wuffes Hip & Joint tub to camera (label readable ~3-6 s), golden retriever sits in front, he opens the tub and feeds the golden (~9-15 s). | 15.3 s | Product shot at 3-6 s (tub to camera); feeding the golden from ~9 s. Best clip for 'show video of me feeding my golden'. | `1Pk5uFOiMPCl3hNuCl3kyW8av5MKB-l0d` |
+| IMG_7126.MOV | Outdoor patio: golden retriever sitting by the open Wuffes tub, he hands a chew from his palm, golden eats it and licks his lips at the end. | 9.3 s | Feeding the golden, 2-9 s; the lip-lick at ~9 s fits 'he thinks it's a treat'. | `1GbAXMPyJX91Lwzlw9PkohpbG8OhPeof3` |
 
 ## _Archive/Claimed Money
 
