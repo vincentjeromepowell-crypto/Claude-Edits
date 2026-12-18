@@ -2,7 +2,7 @@
 
   python3 -I pipeline/overnight.py MANIFEST OUTDIR [--no-upload] [--max-hours=H] [--limit=N] [--keep-raw] [--scripts=DIR]
 
-MANIFEST comes from queue.py (the Edit queue sheet) or drive_listing.py (a folder search).
+MANIFEST comes from editqueue.py (the Edit queue sheet) or drive_listing.py (a folder search).
 A video from the queue carries its row's settings: "job" (done-tracking: a video is skipped only if a cut
 with that job is already in Drive), "captions" (both / captions-only / off), "hook_text" (on / off) and
 "copies" (extra copies of the cut, for duplicates), overriding overnight.json for that video. For each raw, in the order it was recorded:
@@ -12,7 +12,8 @@ with that job is already in Drive), "captions" (both / captions-only / off), "ho
      from the script docs in its drafts folder (read by the session into <manifest dir>/scripts/<id>.txt),
      and caption it (captions.py) unless the campaign's captions setting is off (overnight.json),
   4. upload "<raw name> - <first words said>_cut.mp4" (and/or "..._captions.mp4") to
-     "UGC Deals - AI Cuts/<campaign path>/" (mirrors UGC Deals, minus the 1-Drafts folder),
+     "<output folder>/<campaign path>/" (config.json drive.output_folder_name; mirrors the campaigns root,
+     minus the 1-Drafts folder),
   5. delete the local raw to keep the disk free.
 At the end it writes OUTDIR/review.html and report.html (local) and appends one row per video to
 "AI Edits", a Google Sheet in the output folder: date, campaign, raw, a link to the cut, length before
@@ -26,7 +27,7 @@ import sys, os, re, json, time, html, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import batch, gdrive, hooktext  # noqa: E402
+import batch, config, gdrive, hooktext  # noqa: E402
 
 E = html.escape
 
@@ -145,7 +146,7 @@ def main():
     if upload:
         try:                                       # fail fast, before any download, if the token is missing or bad
             drive = gdrive.Drive.from_env()
-            root = drive.root(cfg['output_folder_name'])
+            root = drive.root(config.drive('output_folder_name', 'AI Cuts'))
             done = drive.done_sources()
             done_jobs = drive.done_jobs()
         except gdrive.DriveError as e:
@@ -202,14 +203,14 @@ def main():
                 desc = (f"Level-1 cut of {v['path']}/{v['name']} ({res['raw_dur']:.0f}s raw → {res['cut_dur']:.1f}s). "
                         f"Said: {kept_text(res)}")
                 if row.get('captions_only'):
-                    main = drive.upload(res['out_captions'], row['upload_name'], parent, dict(props, kind='captions'), desc)
+                    top = drive.upload(res['out_captions'], row['upload_name'], parent, dict(props, kind='captions'), desc)
                 else:
-                    main = drive.upload(res['out'], row['upload_name'], parent, dict(props, kind='plain'), desc)
+                    top = drive.upload(res['out'], row['upload_name'], parent, dict(props, kind='plain'), desc)
                     if row.get('upload_name_captions'):
                         f = drive.upload(res['out_captions'], row['upload_name_captions'], parent, dict(props, kind='captions'), desc)
                         row['link_captions'] = f.get('webViewLink', '')
-                row['link'] = main.get('webViewLink', '')
-                row['copies'] = [drive.copy(main['id'], row['upload_name'].replace('.mp4', f' (copy {k}).mp4'), parent,
+                row["link"] = top.get('webViewLink', '')
+                row['copies'] = [drive.copy(top["id"], row['upload_name'].replace('.mp4', f' (copy {k}).mp4'), parent,
                                             dict(role='copy', src=v['id'])).get('webViewLink', '')
                                  for k in range(2, int(v.get('copies') or 1) + 1)]       # duplicates asked for in the queue
             except gdrive.DriveError as e:

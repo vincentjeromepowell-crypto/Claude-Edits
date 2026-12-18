@@ -1,9 +1,12 @@
 # Overnight runner: Edit queue → cuts (+ hook text, captions, notes) → back to Drive
 
-Vincent hands over videos the way he would to a VA: during the day he adds rows to **Edit queue**, a Google
-Sheet in **UGC Deals - AI Cuts**, with a link to each raw and any notes. Every night a scheduled Claude session
-edits exactly what's on the queue, nothing else, and uploads each cut to **UGC Deals - AI Cuts**, in a folder
-tree that mirrors UGC Deals:
+The creator hands over videos the way they would to a VA: during the day they add rows to **Edit queue**, a
+Google Sheet in **UGC Deals - AI Cuts**, with a link to each raw and any notes. Every night a scheduled Claude
+session edits exactly what's on the queue, nothing else, and uploads each cut to **UGC Deals - AI Cuts**, in a
+folder tree that mirrors UGC Deals.
+
+"UGC Deals" here means the campaigns root folder and "UGC Deals - AI Cuts" the output folder: both are set in
+`config.json` at the repo root (`drive.campaigns_root_id`, `drive.output_folder_name`); use your own names.
 
 ```
 UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
@@ -92,14 +95,14 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
    - Gear icon → tick "Use your own OAuth credentials" → paste the ID and secret.
    - In Step 1, type `https://www.googleapis.com/auth/drive.file` into the box → Authorize APIs → sign in with the Google account that owns UGC Deals.
    - Step 2 → "Exchange authorization code for tokens" → copy the **refresh token**.
-5. **Store the three values.** In the Claude app, open the Claude-Edits environment's settings (the cloud environment menu in a session's title bar → Edit) and add these environment variables:
+5. **Store the three values.** In the Claude app, open your editing environment's settings (the cloud environment menu in a session's title bar → Edit) and add these environment variables:
    ```
    GDRIVE_CLIENT_ID=...
    GDRIVE_CLIENT_SECRET=...
    GDRIVE_REFRESH_TOKEN=...
    ```
    Paste each value bare, with no `<` `>` or quotes around it. Never paste them into a chat. Environment variables can be read by commands run in this environment's sessions; `drive.file` keeps that to the runner's own folder. You can revoke the token at any time at myaccount.google.com/permissions.
-6. **Check it.** Start a new session in Claude-Edits and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
+6. **Check it.** Start a new session in that environment and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
 
 ## Nightly run (what the scheduled session does)
 
@@ -113,7 +116,7 @@ The scheduled task's prompt points here. Use California time for every date (`TZ
    - A note you can't act on, or that is unclear: `python3 -I pipeline/editqueue.py mark <row> Question "<what's unclear, in one line>"`, and leave the row out (set `how` to `skip`).
    - No notes: leave the row as it is.
 4. **List Drive with the Google Drive connector** (`excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Save every result as a JSON file in `W/listing/`, as-is (a result too large to show inline is already saved to a file: copy that file).
-   - Folders under UGC Deals, for paths (`drive_root_id` in `overnight.json`): `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`.
+   - Folders under UGC Deals, for paths (root id: `drive.campaigns_root_id` in `config.json`; `python3 -I pipeline/config.py` prints it): `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`.
    - Each queued video: `get_file_metadata` with its id.
    - Each queued folder: `'<folder id>' in parents and mimeType contains 'video/'`.
    - Script docs, for hook text, in the drafts folders the queued raws are in: `'<drafts folder id>' in parents and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or mimeType = 'text/plain')`. Read each with `read_file_content` and save what it returns, as-is, to `W/scripts/<id>.txt`. Each raw gets the script docs in its drafts folder (or a folder between it and the raw) automatically; step 5 lists any doc not saved yet.
@@ -144,7 +147,7 @@ python3 -I pipeline/overnight.py manifest.json output/test --no-upload          
 
 ## Files
 
-- `overnight.json`: the settings (root folder, output folder name, start date, which folders and names count, time cap).
+- `config.json` (repo root): the campaigns root folder and output folder. `overnight.json`: captions, hook text, which folders and names count, time cap.
 - `editqueue.py`: the Edit queue sheet: makes it, reads the rows to do, builds the manifest from them, and writes results back.
 - `drive_listing.py`: turns a folder search into a manifest (the old way, now only used by hand).
 - `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), adds its script's hook text (`hooktext.py`) and captions (`captions.py`) per the campaign's settings, uploads it, and adds its row to the AI Edits sheet.

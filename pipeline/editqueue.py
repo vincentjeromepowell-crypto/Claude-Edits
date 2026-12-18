@@ -1,4 +1,4 @@
-"""Edit queue: a Google Sheet Vincent fills during the day; the nightly session edits what's on it.
+"""Edit queue: a Google Sheet the creator fills during the day; the nightly session edits what's on it.
 
   python3 -I pipeline/editqueue.py sheet                         # find or make the sheet; print its link
   python3 -I pipeline/editqueue.py pending PENDING.json [--mark]  # rows to do -> PENDING.json (--mark: Status "Working")
@@ -7,7 +7,7 @@
   python3 -I pipeline/editeditqueue.py upload ROW FILE [FILE ...] [--campaign=A/B] [--status=Done] [--note=TEXT]
   python3 -I pipeline/editqueue.py mark ROW STATUS [NOTE]
 
-The sheet ("Edit queue", in UGC Deals - AI Cuts) is made by the runner's own token, so drive.file can read
+The sheet ("Edit queue", in the output folder from config.json) is made by the runner's own token, so drive.file can read
 and write it. Its columns:
 
   Video     Drive link(s) to raw videos or to a folder of them; several links may share a cell
@@ -32,7 +32,7 @@ import sys, os, re, json, hashlib, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import gdrive  # noqa: E402
+import config, gdrive  # noqa: E402
 
 HEADER = ['Video', 'Campaign', 'Copies', 'Captions', 'Notes', 'Status', 'Result', 'Done on']
 COL = {h: i for i, h in enumerate(HEADER)}
@@ -51,7 +51,7 @@ def cfg():
 
 def open_sheet():
     d = gdrive.Drive.from_env()
-    root = d.root(cfg()['output_folder_name'])
+    root = d.root(config.drive('output_folder_name', 'AI Cuts'))
     f = d.log_sheet(root['id'], 'Edit queue', HEADER, role='edit-queue', tab='Queue')
     if f.get('created'):
         d._sheets('POST', f"/v4/spreadsheets/{f['id']}:batchUpdate", body=dict(requests=[
@@ -120,7 +120,7 @@ def job_id(row, vid, night):
 
 
 def build_manifest(rows, files, night):
-    root = cfg()['drive_root_id']
+    root = config.drive('campaigns_root_id')
     drafts = re.compile(cfg()['drafts_folder_regex'], re.I)
     by_id = {}
     for x in files:
@@ -245,7 +245,7 @@ def main():
         d.set_cells(f['id'], f'F{int(args[1])}', [[args[2], args[3] if len(args) > 3 else '', night if args[2] in ('Done', 'Check') else '']])
     elif cmd == 'upload':
         n, paths = int(args[1]), args[2:]
-        root = d.root(cfg()['output_folder_name'])
+        root = d.root(config.drive('output_folder_name', 'AI Cuts'))
         parent = d.path(root['id'], [p for p in opt.get('campaign', 'From the queue').split('/') if p.strip()])
         lines = []
         for p in paths:

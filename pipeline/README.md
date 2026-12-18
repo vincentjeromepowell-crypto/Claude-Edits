@@ -21,7 +21,7 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 - **Color:** A-roll only, per-channel `R×0.991+1.2, G×1.010−1.1, B×0.997+4.0` (a slight cool shift). Overlays are not graded.
 - **Captions:** TikTok Sans variable font (opsz 18, wdth 105, wght 460), 59 px, tracking −2.5 px.
   - White fill with a 4 px black outline.
-  - Centered at x = 540, one line of 2–4 words, at chest height (baseline 290 px below the chin, y ≈ 1230 in his usual framing). The Sideshift reference had it just under the face (y = 981); Vincent asked for chest height after the $90/hr edit.
+  - Centered at x = 540, one line of 2–4 words, at chest height (baseline 290 px below the chin, y ≈ 1230 in a usual framing). The Sideshift reference had it just under the face (y = 981); chest height was chosen after the $90/hr edit.
   - Each caption stays up until the next one starts.
   - Numbers are spelled out ("two hundred dollars", "twenty twenty seven").
 - **Hook title:** TikTok Sans (opsz 12, wdth 100, wght 540), 64 px, 3–4 px outline, two lines at baselines 275 and 344, followed by one emoji. It's on screen only for the first cut (frames 0–76).
@@ -55,7 +55,7 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 - `transcribe.py`: word-level transcript using faster-whisper.
 - `analysis/`: the one-off measurement scripts: frame matching, overlay tracking, caption OCR, font/asset/video geometry fits and wallet blur fit.
 
-Setup: the Claude-Edits cloud environment's setup script installs everything below, and puts the font at `/usr/local/share/fonts/edit/TikTokSans-standard.ttf` (use that path in specs).
+Setup: the editing cloud environment's setup script (see `SETUP.md` at the repo root) installs everything below, and puts the font at `/usr/local/share/fonts/edit/TikTokSans-standard.ttf` (use that path in specs).
 
 Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-python-headless pillow pillow-heif numpy scipy fonttools brotli pytesseract`, and the fonts TikTok Sans (from Google Fonts, or the npm package `@fontsource-variable/tiktok-sans`) and Noto Color Emoji.
 
@@ -187,7 +187,7 @@ python3 -I pipeline/captions.py output/<batch>/<video> --baseline=1010   # force
 python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + caption every video
 ```
 
-- **Words:** the finished cut is re-transcribed with faster-whisper `large-v3-turbo` (about 15 s for a 45 s cut; the model is a 1.6 GB download on first use), so the captions say what is in the cut and not what was cut out. Numbers are spelled out the way Vincent says them ("thirty two", "twenty twenty seven", "fifty thousand dollars").
+- **Words:** the finished cut is re-transcribed with faster-whisper `large-v3-turbo` (about 15 s for a 45 s cut; the model is a 1.6 GB download on first use), so the captions say what is in the cut and not what was cut out. Numbers are spelled out the way they are said ("thirty two", "twenty twenty seven", "fifty thousand dollars").
 - **Cues:** at most 3 words, a new cue after `, . ! ? ; :`, each cue up until the next one starts, nothing wider than 1000 px.
 - **Layout:** the caption line sits at chest height (baseline 290 px below the chin), which leaves:
   - y ≈ 275–345 above the head for on-screen text, clear of the TikTok/IG top bar;
@@ -204,7 +204,7 @@ python3 -I pipeline/batch.py output/<batch> --captions ...          # cut + capt
 
 ## Level 3: hook text from your script (automatic, per campaign)
 
-`hooktext.py` puts the on-screen text from Vincent's own script or brief on the cut. It never writes a hook itself.
+`hooktext.py` puts the on-screen text from the creator's own script or brief on the cut. It never writes a hook itself.
 
 ```
 python3 -I pipeline/hooktext.py SCRIPT.txt                                    # what a doc parses to
@@ -266,12 +266,12 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Layout,** measured from the @jackiesdiary7 $90/hr reel: phone card 338 px wide at (90, 215), max 740 tall; wide card 410 wide at (41, 293); logo 205 square at (760, 410). Square corners, no shadow. Overlays sit under captions and hook text.
 - **Recordings** play from `start` at `speed`, and hold their last frame if they run out. They're padded with `tpad`, not re-timed with a pts offset: an offset made the overlay filter's frame count skip ~80 frames and the recording never showed in its window.
 - **Blur:** `"blur": [[x, y, w, h]]` (fractions of the source) blurs boxes before scaling (boxblur 40, less on a box too small for 40: ffmpeg refuses a radius over half the box's colour-plane size, which a 165×100 px logo box hit), for company names on payout screens, emails or account numbers. A box stays put, so for a scrolling list blur the whole name column under the header. IMG_7054's wallet recording: `[[0.212, 0.15, 0.483, 0.85]]` hides every company name and keeps every amount sharp.
-- **Above / below his head (`"slot": "above"` / `"below"`):** sized to fit the free space and centred.
-  - Where the space is: his face is found with YuNet on 3 raw frames across that overlay's own seconds, using the most confident face, not the biggest (his NYC hoodie print scored 0.71 as a "face" and put his chin at y=1438). The head top is the face box top minus 0.55 × its height, to allow for a beanie.
-  - `above`: from y=130 (under the top bar) to 16 px above his head.
-  - `below`: from 16 px under his chin to 1305 px. The captions then move to their lowest line, 1380.
+- **Above / below the head (`"slot": "above"` / `"below"`):** sized to fit the free space and centred.
+  - Where the space is: the face is found with YuNet on 3 raw frames across that overlay's own seconds, using the most confident face, not the biggest (his NYC hoodie print scored 0.71 as a "face" and put the chin at y=1438). The head top is the face box top minus 0.55 × its height, to allow for a beanie.
+  - `above`: from y=130 (under the top bar) to 16 px above the head.
+  - `below`: from 16 px under the chin to 1305 px. The captions then move to their lowest line, 1380.
   - A gap under 180 px gets a ⚑.
-  - Made for the Wuffes edit (Dec 2026). Vincent's rule: no overlay covers his face, except a cutaway.
+  - Made for the Wuffes edit (Dec 2026). The rule: no overlay covers the creator's face, except a cutaway.
 - **Place it yourself:** `x`, `y`, `w` override the slot (height follows the source), e.g. a wide leaderboard strip shown larger.
 - **Cutaways, two looks:** `full` fills the frame (the tech-UGC look). The source is cropped from the centre to 9:16 and scaled to 1080×1920; before this, a tall phone recording, 1180×2556, was fitted by height and left a 194 px strip of his face on the right. `center` is the influencer look, a card inside 80% × 80% of the frame, centred, with 40 px rounded corners. The corners are an alpha mask drawn once and alphamerged before the padding. A plan-level `"cutaway": "center"|"fill"` switches every cutaway at once. Cutaways in either slot never overlap each other. If a `full` overlay has `blur` boxes, it gets a ⚑, because the crop moves them.
   **Tested** on IMG_7055 (Vugola "Please. Just. Post."): 5 cutaways rendered both ways and checked frame by frame.
@@ -305,7 +305,7 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 
 ## Level 6: greenscreen cut-out over backgrounds (`greenscreen.py`)
 
-Cuts Vincent out of his background and puts him over a new background per section, his cut-out moved and resized
+Cuts the creator out of their background and puts them over a new background per section, the cut-out moved and resized
 per section: the @editwithlynn "mysterious Instagram" look. A real greenscreen isn't needed.
 
 ```
@@ -330,19 +330,19 @@ python3 -I pipeline/greenscreen.py output/<batch>/<video> plan.json           # 
 - **Captions:** the face check can't place captions under a moved cut-out, so they sit on a fixed line,
   `captions_y` (default 1270, the reference's, just under the centre).
 
-**Tested** on IMG_7056 (Vugola "mysterious Instagram", a talking head in his room, no greenscreen): 11 sections, every
-one on its words; the matte holds his beanie, hands and the mic; hook text and captions drawn over the composite.
+**Tested** on IMG_7056 (Vugola "mysterious Instagram", a talking head in an ordinary room, no greenscreen): 11 sections, every
+one on its words; the matte holds a beanie, hands and the mic; hook text and captions drawn over the composite.
 Not built: zooms or moves on the backgrounds, transitions (the reference cuts hard), a shadow or outline on the cut-out.
 
 ## Backgrounds from Pinterest (`pinterest.py`) and music (`sounds.py`)
 
 - `pinterest.py search "<description>" OUTDIR [-n 12]`: Pinterest's own search resource (no login), portrait pins first,
   downloaded from i.pinimg.com with a numbered `sheet.jpg` to pick from and `pins.json` (pin links). Lifestyle
-  backgrounds come from here, not his own photos or AI images (his call, Dec 2026: brand videos, not his life).
+  backgrounds come from here, not the creator's own photos or AI images (a house rule: brand videos, not posts about their life).
   Needs www.pinterest.com and i.pinimg.com allowed.
 - `sounds.py add | find | list | path | mix`: songs ripped from TikTok / Reels (Tokscript), catalogued in
   `sounds/catalog.json` (+ `CATALOG.md`), audio cached in `output/_sounds/`. `mix` puts a song under the cut:
-  `cut.json` "music" (+ `music.json` for recuts); `render.py` loudness-matches it to his voice (the raw's LUFS) and
+  `cut.json` "music" (+ `music.json` for recuts); `render.py` loudness-matches it to the voice (the raw's LUFS) and
   applies the volume, so 0.18 lands ~15-18 dB under him whatever the song's mastering (measured -18.1 dB on IMG_7056),
   with a 1.5 s fade-out. The greenscreen composite is made without the music, so the song is mixed once, on top.
 
@@ -362,7 +362,7 @@ python3 -I pipeline/gemini_image.py --models                              # imag
 - **"Same" prompts:** a prompt that says "same" ("Same driveway, soft evening light") goes with the image before it as a reference, plus one fixed note: keep only what the prompt calls same; pose, camera angle, light and age follow the prompt. The prompt itself is never changed. Remaking the earlier image remakes this one. `--ref=<file>` sets one by hand, `--no-ref` turns it off, `--redo=IMG-WJ2` remakes just that one.
   Tested on Wuffes IMG-WJ2 (Dec 2026). With no reference it was a different place (a gravel lane). A note that said "keep the same place, dog…" copied the young dog. A note that said "only what the prompt calls same" still copied the leap pose and the daylight. The final note matched the driveway, truck and senior dog. A reference still carries its light: the "evening" stayed daylight.
 - **Check every image** for text and logos before placing it, even when the prompt says "no text, no logos": IMG-WJ2 put a Ford logo on the tailgate. Blur it in the overlay plan (`"blur": [[x, y, w, h]]`) or remake it.
-- **Placement:** `[IMG]` cues use `"slot": "above"` (see Level 4). Full width (960 px) covered his forehead in the first Wuffes edit.
+- **Placement:** `[IMG]` cues use `"slot": "above"` (see Level 4). Full width (960 px) covered the forehead in the first Wuffes edit.
 
 ## Overnight runner
 

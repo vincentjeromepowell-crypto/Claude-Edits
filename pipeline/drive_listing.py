@@ -10,7 +10,7 @@ Give it both the folder search (so paths can be worked out) and the video search
 also be a {id: {title, parentId}} map built from get_file_metadata calls.
 
 A video goes in the manifest when:
-  - it is under the UGC Deals root (overnight.json "drive_root_id"),
+  - it is under the campaigns root (config.json "drive.campaigns_root_id"),
   - it sits in a raw-footage folder ("1-Drafts", "1_Drafts", or a subfolder of one),
   - no part of its path is skipped (overnight.json "skip_folders", e.g. _Archive),
   - its name doesn't match "skip_names" (e.g. "reference": a finished reference edit, not a raw),
@@ -24,10 +24,16 @@ scripts/<id>.txt next to the manifest, for hook text (hooktext.py).
 import sys, os, re, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import config  # noqa: E402
 
 
 def load_config():
-    return json.load(open(os.path.join(HERE, 'overnight.json')))
+    cfg = json.load(open(os.path.join(HERE, 'overnight.json')))
+    cfg.setdefault('drive_root_id', config.drive('campaigns_root_id'))      # config.json at the repo root
+    if not cfg['drive_root_id']:
+        sys.exit('config.json has no drive.campaigns_root_id: fill it in (see SETUP.md)')
+    return cfg
 
 
 def records(paths):
