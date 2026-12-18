@@ -234,6 +234,10 @@ When a script doc has `[IMG-ID]` cues with Gemini prompts (`**IMG-WJ1:** *"Reali
 - The key is a network secret on the Claude-Edits environment (host `generativelanguage.googleapis.com`, header `x-goog-api-key`). If the script says the key is missing, tell him to add it there; never ask for it in chat.
 - Details: `pipeline/README.md`, "AI images".
 
+## Taped-mouth split screen (built)
+
+For the "watch me do … with one hand" tape format: `python3 -I pipeline/tape.py PLAN.json OUTDIR`. Taping clip full screen with the hook text for 3 s, then him on top and the app recording on the bottom, captions from the script, music only. Plan format in `pipeline/README.md`, "Taped-mouth split screen". Tape clips live in the campaign assets (`catalog.py find tape`).
+
 ## Not built yet
 
 Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.

@@ -39,6 +39,9 @@ def sim(a, b):
     if not ca: return 0
     na, nb = nums(a), nums(b)
     if na and nb and not (na & nb) and len(A) >= 4: return 0   # parallel lines, not a retake: "golden at 3" / "and golden at 9"
+    if len(A) == len(B) <= 4:   # short parallel lines in a list: "arnold make plan" / "arnold make food" (Caveman, Dec 2026)
+        fz = lambda x, ys: any(x == y or difflib.SequenceMatcher(None, x, y).ratio() > .8 for y in ys)
+        if [x for x in ca if not fz(x, cb)] and [y for y in cb if not fz(y, ca)]: return 0
     full = difflib.SequenceMatcher(None, A, B).ratio()
     same_first = difflib.SequenceMatcher(None, A[0], B[0]).ratio() >= 0.65 if A and B else False  # a false start opens the same way
     if not same_first and len(A) >= 4 and len(A) < len(B):   # first word misheard differently each take: "jogba can build" ~ "jobbot can build"
@@ -68,7 +71,7 @@ for i, it in enumerate(items):
             break
         if j == i + 1 and it['n'] <= 5 and b['s'] - it['e'] < 4:   # short fragment right before a restart
             fa, fb = it['text'].split()[0], b['text'].split()[0]
-            same_open = fa not in ('and', 'so', 'but') and fa[:4] == fb[:4] and it['conf'] < 0.85   # "that's how..." -> "that taught..."
+            same_open = fa not in ('and', 'so', 'but', 'you', 'i', 'we', 'he', 'she', 'it', 'they') and fa[:4] == fb[:4] and it['conf'] < 0.85 and it['n'] < len(b['text'].split())   # a false start is shorter than the restart   # "that's how..." -> "that taught..."
             A, head = it['text'].split(), b['text'].split()[:7]          # fragment's last two words restart the next line:
             tail = ' '.join(A[-2:]) if len(A) >= 2 else ''              # "tell me exactly" -> "that taught me exactly what"
             pairs = [' '.join(head[q:q + 2]) for q in range(len(head) - 1)]

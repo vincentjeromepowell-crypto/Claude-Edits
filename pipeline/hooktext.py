@@ -162,6 +162,8 @@ def styled_title(text, f_in, f_out, top=TOP, cx=540, left=None):
     baseline gap = descent of the row above + a gap + cap height of this row (a smaller row gets more air).
     top: the first baseline for 64 px text; left: left-align every row at this x instead of centring on cx."""
     T = dict(STYLE, lines=[], **{'in': f_in, 'out': f_out})
+    emo = EMOJI.findall(text)                    # an emoji is drawn as an image after the last row, as title() does
+    text = EMOJI.sub('', text)                   # (the font has no emoji: it came out as a box, Arnold Dear Universe, Dec 2026)
     base, prev = None, None
     for t, st in styled_rows(text):
         z = st['size']
@@ -174,6 +176,17 @@ def styled_title(text, f_in, f_out, top=TOP, cx=540, left=None):
         if st.get('fills'): line['fills'] = st['fills']
         if z < 0.7 * STYLE['size']: line['axes'] = [12, 100, 450, 0]
         T['lines'].append(line); prev = z
+    ch = next((c for c in ''.join(emo) if ord(c) > 0x2000 and c not in '️‍'), None)
+    if ch and T['lines']:
+        from PIL import ImageFont, ImageDraw, Image
+        last = T['lines'][-1]; z = last['size']
+        f = ImageFont.truetype(FONT, z); f.set_variation_by_axes(last.get('axes', STYLE['axes']))
+        tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+        tw = sum(tmp.textlength(c, font=f) for c in last['text']) + STYLE['track'] * z / STYLE['size'] * (len(last['text']) - 1)
+        ew, eh, gap = round(50 * z / 64), round(57 * z / 64), round(14 * z / 64)   # the Sideshift emoji, scaled to the row
+        if 'left' in last: x = round(last['left'] + tw + gap)
+        else: last['cx'] = round(last['cx'] - (ew + gap) / 2); x = round(last['cx'] + tw / 2 + gap)
+        T['emoji'] = dict(char=ch, box=[x, last['baseline'] - round(52 * z / 64), ew, eh], stroke=2)
     return T
 
 

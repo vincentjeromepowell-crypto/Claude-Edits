@@ -111,9 +111,10 @@ retakes can't be seen; per-burst they can.
    - A line that is the opening of a later one also counts, by words or by letters ("…making content" → "…making money with content", "and build your plane" → "and build you a plan…").
      The opening-match only applies when both lines start with the same word, so a short step isn't swallowed by a later line that merely shares letters ("open Claude" ≠ "now Claude and OpenArt are connected").
      Two lines with different numbers are never a retake when both have 4+ words: "this is a golden retriever at 3" / "and this is a golden retriever at 9" matched 0.87 and the hook was dropped (Wuffes Dec 2026). Number words (three, nine…) count as numbers.
+     Two short lines (4 words or fewer) of the same length are never a retake when each has a distinctive word the other lacks: a list said line by line, "Arnold make plan" / "Arnold make food" matched 0.67 and the plan line was dropped (Arnold Caveman, Dec 2026).
      If the first words differ only because a brand name was misheard differently in each take, the opening match is made from the second word on, when the line has 4+ words and those words match at least 0.75 ("jogba can build a schedule" → "jobbot can build a scheduled task every single week", JogBot Dec 2026).
 4. **Mumbled false start:** drop a short fragment (5 words or fewer) when the next line starts within 4 s and either:
-   - the next line has the same opening word and the fragment's transcription confidence is under 0.85; or
+   - the next line has the same opening word, the fragment is shorter than the next line, and the fragment's transcription confidence is under 0.85; a pronoun opener (you, I, we…) doesn't count, because parallel lines start that way ("You stay consistent" / "You get big arms" was dropped as a false start, Arnold Caveman, Dec 2026); or
    - the fragment's last two words reappear near the start of the next line. The same mumble can transcribe as "That's how I'm excited" or "Tell me exactly"; both are caught.
    - or the fragment is 1–2 words, transcribed with confidence under 0.5, and the next line starts within 1 s ("bye gay" → "I hate gatekeeping"), and the next line has 3+ words. A 1–2 word next line means a list being read item by item: "plus chondroitin" (conf 0.48) / "MSM" / "and hyaluronic acid" was dropped as a mumble before this (Wuffes Dec 2026).
    - or the fragment is 3+ words, cut off mid-word, and everything before its last word is the opening of the next line ("and submit the roo-" → "and submit the removal request for me", JogBot Dec 2026).
@@ -215,6 +216,7 @@ python3 -I pipeline/batch.py output/<batch> --scripts=a.txt,b.txt --captions ...
 - **Script docs:** labeled lines, as the script skills save them (`script-skill-save-step.md`): `Hook:`, `On-screen text:`, `Script:`. The hook-matrix one-liner `Hook: … | On-screen text: … | [action]` works too, and so do common brief labels (Text overlay, Text hook, OST, Overlay). A label can have its value on the next line. `none` means no text.
 - **Matching:** the cut's opening words (the kept transcript) against each script's spoken hook. Numbers are spelled out on both sides, so "$200" in the script matches "two hundred dollars" said. A match needs 60% of the hook's words, in order, at the very start; the best match wins, and the rest of the script breaks ties.
 - **On screen:** the text word for word in the Sideshift title style (TikTok Sans opsz 12 / wght 540, 64 px, 4 px outline, baselines 275 and 344, about 20 characters a row). Emoji go after the last row, as in the reference (the Noto set). Rows are split evenly, counting the emoji, so "Side Hustles that pay $200/hr 💰" splits as the editor did: "Side Hustles that / pay $200/hr 💰". A three-row text is flagged, because it may reach the top of the head.
+- **Emoji in styled rows** are drawn as images after the last row, scaled to that row (the font has no emoji; 🙏 came out as a box before, Arnold Dear Universe, Dec 2026).
 - **Styled rows (copying a reference):** split rows with ` / ` and start a row with `{tags}`: `On-screen text: {big}You're gonna make / {big green}$90/hr / {small}(EASY EDITION)`. Tags: `big` (74 px), `small` (39 px, lighter weight), `size=N`, a colour (`green` #66F70F, `red`, `yellow`, `white`, `black`, or `#RRGGBB`). The words are still the script's, word for word; tags only set the look. Rows stack with the reference's spacing (a smaller row gets more air above it). Measured on the @jackiesdiary7 $90/hr reel: rows 75 / 73 / 39 px, baselines 285 / 364 / 433; ours lands at 285 / 364 / 435.
 - **How long:** from the first frame until the spoken hook ends, or longer with `Hook text until: <words said>` (or a time, `16s`) on the line after the on-screen text: the text stays until those words have been said. The reference held its hook until "one to two hours a day". If a cut comes within 1 s after that, it holds until the cut. Minimum 1.5 s.
 - **Rendering:** the title (unless it reveals word by word, see Level 5) is drawn once as a PNG and overlaid in the same single encode as the cut (and the caption track), so it adds no render time. It's on both the clean and the captioned copy.
@@ -368,6 +370,20 @@ python3 -I pipeline/gemini_image.py --models                              # imag
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
 Captions follow each campaign's setting in `overnight.json` (see `OVERNIGHT.md`). Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `overnight.py`, `drive_listing.py`, `gdrive.py` and `overnight.json`.
+
+## Taped-mouth split screen (`tape.py`)
+
+The Arnold "watch me do … with one hand" format: the taping clip full screen with the hook text for 3 s, then a split screen
+(him at the laptop on top, the app recording and screenshots on the bottom), four captions at the top of the bottom half, music only.
+
+```
+python3 -I pipeline/tape.py PLAN.json OUTDIR [--only=name,name]
+```
+
+The plan lists each video's hook, tape clip, the second it starts taping and the second the split starts, the bottom
+sources in order (recording or still, start, length, crop window) and the captions with their times. All words come
+from the script doc. Caption rows are balanced, so no word sits alone on the last row. 8 videos render in about 2.5 min.
+Measured from the brief's reference (20.4 s, hook off at ~3 s, captions at the top of the bottom half).
 
 ## Script-matched assembly: hooks × body × CTAs (`assemble.py`)
 
