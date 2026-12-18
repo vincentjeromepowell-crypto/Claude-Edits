@@ -66,3 +66,4 @@ into `_checks/` for a look. If the brand sends new screens, re-run both and upda
 - `mood_fallback` lists backup expressions per mood; exact-mood hooks are assigned first. `allow_reuse` lets a clip repeat only when the whole pool is used.
 - Per clip `start` / `end`: the reaction must hold to the end of its window. If `end` is under start + 3 s the last frame is held with a slow push-in.
 - `ocr_ignore`: OCR words reviewed by eye and cleared (listed with the reason in the clip note).
+- Reaction length is per hook: the clip's window (`end - start`), but at least the hook's reading time (words / `reading_wps` + `reading_pad`, floor `reaction_min`) and at most `timing.reaction`. The demo starts as soon as the reaction ends, so total length is 13-14 s.

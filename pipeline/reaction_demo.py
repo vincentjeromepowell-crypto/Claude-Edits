@@ -133,6 +133,16 @@ def clip_filter(clip):
     return ','.join(f)
 
 
+def react_frames(cfg, hook, clip):
+    """Reaction length in frames: the clip's reaction window, but never less than the time to read the hook
+    (words / reading_wps + pad, floor min) and never more than timing.reaction (the cap). Short windows are held on the last frame."""
+    T = cfg['timing']
+    cap = T['reaction']
+    win = (clip['end'] - clip['start']) if clip.get('end') else cap
+    need = max(T.get('reaction_min', 2.0), len(hook['text'].split()) / T.get('reading_wps', 5.0) + T.get('reading_pad', 0.2))
+    return round(min(cap, max(win, need)) * FPS)
+
+
 def read_clip(path, clip, start, n):
     cmd = ['ffmpeg', '-v', 'error', '-ss', f'{start:.3f}', '-i', path, '-t', f'{n / FPS + 0.2:.3f}',
            '-vf', clip_filter(clip), '-an', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
@@ -439,7 +449,7 @@ def render_hook(cfg, hook, clip, demo):
     T, S = cfg['timing'], cfg['style']
     lib = cfg['paths']['reaction_library']
     path = ensure(os.path.join(lib, clip['file']), clip.get('drive_id'))
-    n = round(T['reaction'] * FPS)
+    n = react_frames(cfg, hook, clip)
     rx = read_clip(path, clip, clip['start'], n)
     hk, hi = text_layer(cfg, hook['text'], S['hook']['sizes'], S['hook']['max_width'], 3,
                         S['hook']['center_y'], band=(round(H * S['hook']['band'][0]), round(H * S['hook']['band'][1])))
@@ -463,6 +473,7 @@ def stills(cfg, ids, times):
         src = os.path.join(cfg['paths']['output'], cfg['naming'].format(id=i))
         for t in times:
             p = os.path.join(d, f'{os.path.splitext(os.path.basename(src))[0]}_{t:g}s.png')
+            t = min(t, probe_duration(src) - 0.2)          # videos are now slightly shorter or longer per hook
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', src, '-frames:v', '1', p], check=True)
             made.append(p)
     return made
@@ -527,7 +538,6 @@ def main():
     plan, problems = assign_clips(cfg, cfg['hooks'])   # assign over the whole batch so partial runs agree
     ids = {h['id'] for h in hooks}
     problems = [p for p in problems if int(re.match(r'hook (\d+)', p).group(1)) in ids]
-    n = round(cfg['timing']['reaction'] * FPS)
     for h in hooks:
         c = plan.get(h['id'])
         if not c: continue
@@ -535,7 +545,8 @@ def main():
             problems.append(f'hook {h["id"]}: clip {c["file"]} has no "check": "pass" (look at every frame first)')
             continue
         path = ensure(os.path.join(P['reaction_library'], c['file']), c.get('drive_id'))
-        if (c.get('end') or c['start'] + cfg['timing']['reaction']) > probe_duration(path) + 0.05:
+        n = react_frames(cfg, h, c)
+        if (c.get('end') or c['start'] + n / FPS) > probe_duration(path) + 0.05:
             problems.append(f'hook {h["id"]}: {c["file"]} is shorter than start + 3 s'); continue
         if a.sheets:
             contact_sheet(cfg, c, path, c['start'], n, os.path.join(P['output'], '_checks', f'clip_hook{h["id"]:02d}.jpg'))
@@ -555,7 +566,6 @@ def main():
 
     # 3. render
     demo, demo_info = build_demo(cfg)
-    total = cfg['timing']['reaction'] + len(demo) / FPS
     rows = []
     for h in hooks:
         c = plan[h['id']]
