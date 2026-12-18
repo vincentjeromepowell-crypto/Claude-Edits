@@ -266,6 +266,12 @@ python3 -I pipeline/overlays.py output/<batch>/<video> plan.json         # place
 - **Layout,** measured from the @jackiesdiary7 $90/hr reel: phone card 338 px wide at (90, 215), max 740 tall; wide card 410 wide at (41, 293); logo 205 square at (760, 410). Square corners, no shadow. Overlays sit under captions and hook text.
 - **Recordings** play from `start` at `speed`, and hold their last frame if they run out. They're padded with `tpad`, not re-timed with a pts offset: an offset made the overlay filter's frame count skip ~80 frames and the recording never showed in its window.
 - **Blur:** `"blur": [[x, y, w, h]]` (fractions of the source) blurs boxes before scaling (boxblur 40, less on a box too small for 40: ffmpeg refuses a radius over half the box's colour-plane size, which a 165×100 px logo box hit), for company names on payout screens, emails or account numbers. A box stays put, so for a scrolling list blur the whole name column under the header. IMG_7054's wallet recording: `[[0.212, 0.15, 0.483, 0.85]]` hides every company name and keeps every amount sharp.
+- **Above / below his head (`"slot": "above"` / `"below"`):** sized to fit the free space and centred.
+  - Where the space is: his face is found with YuNet on 3 raw frames across that overlay's own seconds, using the most confident face, not the biggest (his NYC hoodie print scored 0.71 as a "face" and put his chin at y=1438). The head top is the face box top minus 0.55 × its height, to allow for a beanie.
+  - `above`: from y=130 (under the top bar) to 16 px above his head.
+  - `below`: from 16 px under his chin to 1305 px. The captions then move to their lowest line, 1380.
+  - A gap under 180 px gets a ⚑.
+  - Made for the Wuffes edit (Dec 2026). Vincent's rule: no overlay covers his face, except a cutaway.
 - **Place it yourself:** `x`, `y`, `w` override the slot (height follows the source), e.g. a wide leaderboard strip shown larger.
 - **Cutaways, two looks:** `full` fills the frame (the tech-UGC look). The source is cropped from the centre to 9:16 and scaled to 1080×1920; before this, a tall phone recording, 1180×2556, was fitted by height and left a 194 px strip of his face on the right. `center` is the influencer look, a card inside 80% × 80% of the frame, centred, with 40 px rounded corners. The corners are an alpha mask drawn once and alphamerged before the padding. A plan-level `"cutaway": "center"|"fill"` switches every cutaway at once. Cutaways in either slot never overlap each other. If a `full` overlay has `blur` boxes, it gets a ⚑, because the crop moves them.
   **Tested** on IMG_7055 (Vugola "Please. Just. Post."): 5 cutaways rendered both ways and checked frame by frame.
@@ -356,7 +362,7 @@ python3 -I pipeline/gemini_image.py --models                              # imag
 - **"Same" prompts:** a prompt that says "same" ("Same driveway, soft evening light") goes with the image before it as a reference, plus one fixed note: keep only what the prompt calls same; pose, camera angle, light and age follow the prompt. The prompt itself is never changed. Remaking the earlier image remakes this one. `--ref=<file>` sets one by hand, `--no-ref` turns it off, `--redo=IMG-WJ2` remakes just that one.
   Tested on Wuffes IMG-WJ2 (Dec 2026). With no reference it was a different place (a gravel lane). A note that said "keep the same place, dog…" copied the young dog. A note that said "only what the prompt calls same" still copied the leap pose and the daylight. The final note matched the driveway, truck and senior dog. A reference still carries its light: the "evening" stayed daylight.
 - **Check every image** for text and logos before placing it, even when the prompt says "no text, no logos": IMG-WJ2 put a Ford logo on the tailgate. Blur it in the overlay plan (`"blur": [[x, y, w, h]]`) or remake it.
-- **Placement:** `[IMG]` cues go full width above the head, `"x": 60, "y": 110, "w": 960`, as in the Wuffes golden-retriever edit (Dec 2026).
+- **Placement:** `[IMG]` cues use `"slot": "above"` (see Level 4). Full width (960 px) covered his forehead in the first Wuffes edit.
 
 ## Overnight runner
 

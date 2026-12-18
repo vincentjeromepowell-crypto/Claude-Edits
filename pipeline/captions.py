@@ -194,7 +194,7 @@ def face_bottom(video, frames):
         if len(p.stdout) != W * H * 3: continue
         _, faces = det.detect(np.frombuffer(p.stdout, np.uint8).reshape(H, W, 3))
         if faces is not None and len(faces):
-            x, y, w, h = max(faces, key=lambda r: r[2] * r[3])[:4]
+            x, y, w, h = max(faces, key=lambda r: r[-1])[:4]   # most confident, not biggest: his hoodie print scored 0.71 as a face
             bottoms.append(y + h)
     return float(np.percentile(bottoms, 90)) if bottoms else None
 

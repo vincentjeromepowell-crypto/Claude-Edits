@@ -214,6 +214,15 @@ When the brief names a song or he sends TikToks with a sound, rip it and put it 
 - `sounds.py find <words>` searches `sounds/catalog.json`. The audio isn't committed: in a new session re-rip the row's `source`.
 - The library grows as he sends sounds; don't go looking for every song.
 
+## Never cover his face (placement rules, Dec 2026)
+
+Vincent's rule: no overlay covers his face, except a cutaway that is meant to replace the shot (a feeding video, a screen recording).
+- `[IMG-…]` AI images → `"slot": "above"`: sized to the gap between the top bar and the top of his head, centred.
+- `[PHOTO-…]` his own photos (his dog, his stuff) → `"slot": "below"`: under his chin, the whole subject in frame. Crop to the subject (`crop`) so it isn't tiny. The captions drop to their lowest line (y=1380) to make room; that's automatic.
+- `[SHOT: …]` website crops: `above` for a wide strip, `below` for a small square, `center` only for a dense panel that needs to be read (an ingredient list), and only as long as its lines.
+- A sale or price banner goes only where it covers neither his face nor the product he's holding. If the site has no real sale banner, leave it out and say so; never stand in another page.
+- Both slots measure his face on that overlay's own frames, so they follow him when he leans in. Check one frame of each.
+
 ## AI images for `[IMG-…]` cues (Gemini API, built)
 
 When a script doc has `[IMG-ID]` cues with Gemini prompts (`**IMG-WJ1:** *"Realistic photo of …"*`), make them with Google's Gemini API, not Higgsfield or PromptWise.
@@ -221,7 +230,7 @@ When a script doc has `[IMG-ID]` cues with Gemini prompts (`**IMG-WJ1:** *"Reali
 - Use his prompts word for word. Never write or reword one; if a cue has no prompt, say so.
 - A prompt that says "same" (same driveway, same dog) is made with the image before it as a reference, automatically. Remake one with `--redo=IMG-ID`.
 - Look at every image before placing it, zoomed in on any vehicle, sign or screen: Gemini adds logos and text even when the prompt says not to. Blur them (`"blur"` in the plan) or remake the image.
-- Look at every image before placing it (`[IMG]` = full width above his head: `"x": 60, "y": 110, "w": 960` in the overlay plan, on the line the image shows).
+- Look at every image before placing it, then place it with `"slot": "above"` on the line the image shows.
 - The key is a network secret on the Claude-Edits environment (host `generativelanguage.googleapis.com`, header `x-goog-api-key`). If the script says the key is missing, tell him to add it there; never ask for it in chat.
 - Details: `pipeline/README.md`, "AI images".
 

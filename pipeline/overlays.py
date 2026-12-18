@@ -19,6 +19,10 @@ A plan says, for each overlay, the words said when it appears and the file to sh
           center (a cutaway as a rounded card in the middle, his video still visible around it: the influencer
           look, measured on the @bonsanemera London reel: fits in 80% x 80% of the frame, centred, 40 px corners).
           A plan's "cutaway": "center" turns every full into center (and "fill" every center into full).
+          above (in the gap between the top bar and the top of his head, as big as fits, centred: the [IMG] look),
+          below (between his chin and the caption line, as big as fits, centred: a photo of his dog, a product).
+          above/below measure his face on frames of the raw during that overlay's own seconds, so they follow
+          him if he leans in. Using below moves the captions to their lowest line (y=1380) to make room.
           Default: logo for a small square image, wide for anything wider than 3:4, else card.
 - start / speed: for a recording, where to start in it (s) and how fast to play it. A recording shorter than
           its time on screen holds its last frame.
@@ -55,6 +59,12 @@ SLOTS = dict(card=dict(x=90, y=215, w=338, maxh=740),
              full=dict(x=0, y=0, w=1080, maxh=1920),
              center=dict(x=108, y=192, w=864, maxh=1536))
 FRAME_W, FRAME_H, RADIUS = 1080, 1920, 40
+TOP_SAFE = 130              # under the TikTok / IG top bar
+HAIR = 0.55                 # head top = face-box top - this x face height (beanie or hair; Wuffes IMG_7123: 0.52)
+GAP = 16                    # space kept between an overlay and his head or chin
+CAP_LINE = 1380             # captions' lowest baseline (captions.LOWEST), used when a below overlay is placed
+BELOW_BOTTOM = CAP_LINE - 75   # the caption letters' top, about 60 px above the baseline, plus a gap
+MAX_SIDE = 960              # never wider than this, and never more than 1/3 of the frame tall
 TAIL, MIN_ON = 0.4, 1.5
 DOCK = dict(x=920, y=400, w=120)
 
@@ -120,6 +130,35 @@ def off_after(cw, i):
     return min(t, nxt - 0.14) if nxt is not None else t     # the next overlay comes on 0.1 s before its words
 
 
+def head_span(d, spec, t0, t1):
+    """Top of his head and bottom of his chin (px, 1080x1920) over [t0, t1] of the cut, from frames of the raw:
+    the highest head top and the lowest chin of 3 frames, so the overlay clears him the whole time."""
+    import cv2, numpy as np
+    det = None; tops, bots = [], []
+    for t in (t0 + 0.1, (t0 + t1) / 2, max(t0 + 0.1, t1 - 0.1)):
+        seg = next((g for g in spec['segments'] if g['out_t'] <= t < g['out_t'] + g['dur']), None)
+        if not seg: continue
+        p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f"{seg['vstart'] + t - seg['out_t']:.3f}", '-i', spec['main'],
+                            '-frames:v', '1', '-vf', f'scale={FRAME_W}:{FRAME_H}:force_original_aspect_ratio=increase,'
+                            f'crop={FRAME_W}:{FRAME_H}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True)
+        if len(p.stdout) != FRAME_W * FRAME_H * 3: continue
+        if det is None:
+            det = cv2.FaceDetectorYN.create(os.path.join(HERE, 'assets', 'face_detection_yunet_2023mar.onnx'), '', (FRAME_W, FRAME_H), 0.6)
+        _, faces = det.detect(np.frombuffer(p.stdout, np.uint8).reshape(FRAME_H, FRAME_W, 3))
+        if faces is not None and len(faces):
+            x, y, w, h = max(faces, key=lambda r: r[-1])[:4]   # most confident, not biggest: his hoodie print scored 0.71 as a face
+            tops.append(float(y - HAIR * h)); bots.append(float(y + h))
+    return (min(tops), max(bots)) if tops else (None, None)
+
+
+def fit_box(w, h, top, bottom):
+    """Largest size of a w x h source inside rows top..bottom, centred, at most MAX_SIDE wide and 1/3 frame tall."""
+    oh = int(min(bottom - top, FRAME_H // 3)); ow = round(oh * w / h)
+    if ow > MAX_SIDE: ow = MAX_SIDE; oh = round(ow * h / w)
+    ow += ow % 2; oh += oh % 2
+    return (FRAME_W - ow) // 2, int(top + (bottom - top - oh) // 2), ow, oh
+
+
 def place(d, plan):
     """Resolve the plan against the cut in folder d. Returns (overlays for the render spec, report rows)."""
     spec = json.load(open(os.path.join(d, 'cut.json')))
@@ -174,7 +213,20 @@ def place(d, plan):
         if style == 'center' and slot == 'full': slot = 'center'
         if style == 'fill' and slot == 'center': slot = 'full'
         crop = o.get('crop')
-        S = dict(SLOTS[slot], **{k: o[k] for k in ('x', 'y', 'w') if k in o})
+        if slot in ('above', 'below'):
+            ht, cb = head_span(d, spec, t0, t1)
+            if ht is None:
+                row['problem'] = 'no face found while it is up: placed at the standard height, check it'
+                ht, cb = 430, 910
+            top, bottom = (TOP_SAFE, ht - GAP) if slot == 'above' else (cb + GAP, BELOW_BOTTOM)
+            if bottom - top < 180:
+                row['problem'] = f'only {int(bottom - top)} px free {slot} his head: check it reads'
+            bx, by, ow, oh = fit_box(w, h, top, max(bottom, top + 120))
+            S = dict(x=bx, y=by, w=ow, maxh=oh)
+            for k in ('x', 'w'):
+                if k in o: S[k] = o[k]
+        else:
+            S = dict(SLOTS[slot], **{k: o[k] for k in ('x', 'y', 'w') if k in o})
         if 'w' in o: S['maxh'] = 1500
         if slot == 'full':                 # fill the frame: crop the overflow from the centre (fractions of the source)
             cx, cy, cwf, chf = crop or (0, 0, 1, 1)
@@ -184,6 +236,8 @@ def place(d, plan):
             crop = [round(v, 5) for v in (cx, cy, cwf, chf)]
             if o.get('blur'): row['problem'] = 'full slot crops the source: check the blur boxes still cover'
             ow, oh = FRAME_W, FRAME_H
+        elif slot in ('above', 'below') and 'w' not in o:
+            ow, oh = S['w'], S['maxh']
         else:
             ow = S['w']; oh = round(ow * h / w)
             if oh > S['maxh']: oh = S['maxh']; ow = round(oh * w / h)
@@ -257,8 +311,11 @@ def main():
     subprocess.run([sys.executable, '-I', os.path.join(HERE, 'render.py'), os.path.join(d, 'cut.json'), res['out'], '--fast'], check=True)
     cap = os.path.join(d, 'captions.json')
     if os.path.exists(cap):       # same caption line as before: the overlays would confuse the face check
+        base = json.load(open(cap))['baseline']
+        if any(r.get('slot') == 'below' for r in rows) and base < CAP_LINE:
+            print(f'captions moved from y={base} to y={CAP_LINE} to make room under his chin'); base = CAP_LINE
         subprocess.run([sys.executable, '-I', os.path.join(HERE, 'captions.py'), d, '--fast',
-                        f"--baseline={json.load(open(cap))['baseline']}"], check=True)
+                        f"--baseline={base}"], check=True)
 
 
 if __name__ == '__main__':
