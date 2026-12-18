@@ -366,8 +366,8 @@ python3 -I pipeline/gemini_image.py --models                              # imag
 
 ## Overnight runner
 
-The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
-Captions follow each campaign's setting in `overnight.json` (see `OVERNIGHT.md`). Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `overnight.py`, `drive_listing.py`, `gdrive.py` and `overnight.json`.
+The overnight runner edits the videos on the Edit queue sheet every night, following each row's notes, and uploads the cuts to Drive.
+Captions follow each campaign's setting in `overnight.json` (see `OVERNIGHT.md`). Setup and the nightly steps are in `OVERNIGHT.md`. The code is in `editqueue.py`, `overnight.py`, `gdrive.py` and `overnight.json` (`drive_listing.py` for a folder search by hand).
 
 ## Script-matched assembly: hooks × body × CTAs (`assemble.py`)
 

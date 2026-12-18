@@ -106,9 +106,10 @@ Never make up hook text or reword a hook. A made-up hook is what went wrong in a
 6. **Overlays:** write the plan and run `overlays.py` (see "Overlays" below).
 7. **Report back** what you copied from the reference (hook words, rows, hold time, overlay list), and what you didn't, and why.
 
-## Overnight runner (Drive folder → cuts → back to Drive)
+## Overnight runner (Edit queue → cuts → back to Drive)
 
-A scheduled session runs every night. It finds new raws in any campaign's `1-Drafts`, cuts them, adds hook text from the script docs there and captions, per campaign, uploads the results, and adds a row per video to the **AI Edits** sheet.
+A scheduled session runs every night. It edits only what the creator put on the **Edit queue** sheet (in UGC Deals - AI Cuts), following each row's notes: plain rows through `overnight.py`, rows whose notes need a hand edit with this skill. It uploads the results, writes each row's Status and Result, and adds a row per video to the **AI Edits** sheet. Folders aren't searched for new raws any more.
+- **When they ask in chat to queue something** ("add these to the queue for tonight"), they mean a row on that sheet. You can't write it with the Google Sheets connector (the runner's token made the sheet); tell them to add the row, or run `python3 -I pipeline/editqueue.py sheet` for its link.
 Everything about it is in `pipeline/OVERNIGHT.md`:
 - the one-time token setup;
 - the exact nightly steps, which a scheduled session must follow;

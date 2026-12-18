@@ -2,7 +2,10 @@
 
   python3 -I pipeline/overnight.py MANIFEST OUTDIR [--no-upload] [--max-hours=H] [--limit=N] [--keep-raw] [--scripts=DIR]
 
-MANIFEST comes from drive_listing.py. For each raw, in the order it was recorded:
+MANIFEST comes from editqueue.py (the Edit queue sheet) or drive_listing.py (a folder search).
+A video from the queue carries its row's settings: "job" (done-tracking: a video is skipped only if a cut
+with that job is already in Drive), "captions" (both / captions-only / off), "hook_text" (on / off) and
+"copies" (extra copies of the cut, for duplicates), overriding overnight.json for that video. For each raw, in the order it was recorded:
   1. skip it if a cut of it is already in Drive (every upload is tagged with its raw's file id),
   2. download, transcribe, cut and render it (batch.py's level-1 edit),
   3. put your script's on-screen text on as the hook title (hooktext.py) where the campaign's hook_text is on,
@@ -139,12 +142,13 @@ def main():
     night = datetime.date.today().isoformat()
     t0 = time.time()
 
-    drive = root = None; done = {}
+    drive = root = None; done = {}; done_jobs = {}
     if upload:
         try:                                       # fail fast, before any download, if the token is missing or bad
             drive = gdrive.Drive.from_env()
             root = drive.root(config.drive('output_folder_name', 'AI Cuts'))
             done = drive.done_sources()
+            done_jobs = drive.done_jobs()
         except gdrive.DriveError as e:
             sys.exit(f'Drive not reachable, nothing was cut: {e}')
         print(f"Drive ok: {len(done)} cuts already uploaded; output folder {root.get('webViewLink', root['id'])}", flush=True)
@@ -153,16 +157,17 @@ def main():
     docnames = {d['id']: d['name'] for d in man.get('scripts', [])}; parsed = {}
     rows, results = [], []
     for i, v in enumerate(vids, 1):
-        row = dict(name=v['name'], campaign='/'.join(v['campaign']), src=v['id'])
-        if v['id'] in done:
-            row.update(status='already', link=done[v['id']].get('webViewLink', '')); rows.append(row)
+        row = dict(name=v['name'], campaign='/'.join(v['campaign']), src=v['id'], job=v.get('job', ''), queue_row=v.get('queue_row'))
+        hit = done_jobs.get(v['job']) if v.get('job') else done.get(v['id'])
+        if hit:
+            row.update(status='already', link=hit.get('webViewLink', '')); rows.append(row)
             print(f"[{i}/{len(vids)}] {v['path']}/{v['name']}: already cut", flush=True); continue
         if time.time() - t0 > budget:
             row.update(status='deferred'); rows.append(row)
             print(f"[{i}/{len(vids)}] {v['name']}: deferred (time budget used)", flush=True); continue
-        mode = caption_mode(cfg, v['campaign'])
+        mode = v.get('captions') or caption_mode(cfg, v['campaign'])
         scripts, unread = None, []
-        if caption_mode(cfg, v['campaign'], 'hook_text', 'on') == 'on':
+        if (v.get('hook_text') or caption_mode(cfg, v['campaign'], 'hook_text', 'on')) == 'on':
             scripts = []
             for did in v.get('script_docs', []):
                 if did not in parsed:
@@ -194,17 +199,20 @@ def main():
             try:
                 parent = drive.path(root['id'], v['campaign'])
                 props = dict(role='cut', src=v['id'], raw=v['name'][:80])
+                if v.get('job'): props['job'] = v['job']
                 desc = (f"Level-1 cut of {v['path']}/{v['name']} ({res['raw_dur']:.0f}s raw → {res['cut_dur']:.1f}s). "
                         f"Said: {kept_text(res)}")
                 if row.get('captions_only'):
-                    f = drive.upload(res['out_captions'], row['upload_name'], parent, dict(props, kind='captions'), desc)
-                    row['link'] = f.get('webViewLink', '')
+                    top = drive.upload(res['out_captions'], row['upload_name'], parent, dict(props, kind='captions'), desc)
                 else:
-                    f = drive.upload(res['out'], row['upload_name'], parent, dict(props, kind='plain'), desc)
-                    row['link'] = f.get('webViewLink', '')
+                    top = drive.upload(res['out'], row['upload_name'], parent, dict(props, kind='plain'), desc)
                     if row.get('upload_name_captions'):
                         f = drive.upload(res['out_captions'], row['upload_name_captions'], parent, dict(props, kind='captions'), desc)
                         row['link_captions'] = f.get('webViewLink', '')
+                row["link"] = top.get('webViewLink', '')
+                row['copies'] = [drive.copy(top["id"], row['upload_name'].replace('.mp4', f' (copy {k}).mp4'), parent,
+                                            dict(role='copy', src=v['id'])).get('webViewLink', '')
+                                 for k in range(2, int(v.get('copies') or 1) + 1)]       # duplicates asked for in the queue
             except gdrive.DriveError as e:
                 row.update(status='failed', error=f'cut fine, upload failed: {e} (local copy kept: {res["out"]})')
         if row['status'] == 'cut' and 'keep-raw' not in opt and os.path.exists(res.get('raw', '')):
