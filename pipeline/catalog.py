@@ -62,10 +62,21 @@ def probe(path):
                 recorded=(fmt.get('tags', {}).get('creation_time') or '')[:10])
 
 
+def heic_to_jpg(path):
+    """ffmpeg can't read iPhone HEIC photos; convert with pillow-heif (pip install pillow-heif). No metadata kept."""
+    from PIL import Image, ImageOps
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+    out = path + '.jpg'
+    ImageOps.exif_transpose(Image.open(path)).convert('RGB').save(out, quality=90)
+    os.remove(path)
+    return out
+
+
 def strip(path, out, seconds, n=6, height=220):
     """n frames across the clip side by side, each labelled with its time; an image is one frame."""
     if not seconds:
-        cmd = ['ffmpeg', '-v', 'error', '-y', '-i', path, '-frames:v', '1', '-vf', f'scale=-2:{height}', out]
+        cmd = ['ffmpeg', '-v', 'error', '-y', '-i', path, '-frames:v', '1', '-vf', f'scale=-2:{2 * height}', out]
     else:
         ins, parts = [], []
         for i in range(n):
@@ -94,6 +105,8 @@ def scan(listfile, work):
         dest = os.path.join(work, 'dl', it['id'])
         try:
             get(it['id'], dest)
+            if it['name'].lower().endswith(('.heic', '.heif')):
+                dest = heic_to_jpg(dest)
             p = probe(dest)
             if not p:
                 r.update(kind='other')
@@ -135,6 +148,9 @@ def sheets(work, per=8):
             by.setdefault(r['folder'], []).append((r, sp))
     os.makedirs(os.path.join(work, 'sheets'), exist_ok=True)
     for folder, items in by.items():
+        photos = [x for x in items if not x[0].get('seconds')]
+        items = [x for x in items if x[0].get('seconds')]
+        grid(folder, photos, work, font)
         for p in range(0, len(items), per):
             chunk = items[p:p + per]
             ims = [Image.open(sp) for _, sp in chunk]
@@ -151,6 +167,27 @@ def sheets(work, per=8):
             name = folder.replace('/', ' - ') + (f' {p // per + 1}' if len(items) > per else '')
             sheet.save(os.path.join(work, 'sheets', name + '.jpg'), quality=80)
             print(os.path.join(work, 'sheets', name + '.jpg'))
+
+
+def grid(folder, photos, work, font, cols=5, per=15):
+    """Photos have one frame each: lay them out 5 across so a sheet holds 15 instead of 8."""
+    from PIL import Image, ImageDraw
+    cw, ch = 300, 400
+    for p in range(0, len(photos), per):
+        chunk = photos[p:p + per]
+        rows = (len(chunk) + cols - 1) // cols
+        sheet = Image.new('RGB', (cols * cw, rows * (ch + 36)), 'white')
+        d = ImageDraw.Draw(sheet)
+        for i, (r, sp) in enumerate(chunk):
+            x, y = (i % cols) * cw, (i // cols) * (ch + 36)
+            im = Image.open(sp)
+            im.thumbnail((cw - 8, ch))
+            sheet.paste(im, (x + 4, y + 36))
+            d.text((x + 4, y + 4), r['name'], fill='black', font=font)
+        n = len(photos) > per and f' {p // per + 1}' or ''
+        out = os.path.join(work, 'sheets', folder.replace('/', ' - ') + ' photos' + n + '.jpg')
+        sheet.save(out, quality=80)
+        print(out)
 
 
 def md():
