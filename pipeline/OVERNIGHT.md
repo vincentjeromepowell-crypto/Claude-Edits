@@ -1,14 +1,37 @@
-# Overnight runner: Drive → level-1 cuts (+ hook text, captions) → back to Drive
+# Overnight runner: Edit queue → cuts (+ hook text, captions, notes) → back to Drive
 
-Every night a scheduled Claude session finds the raw takes Vincent uploaded to any campaign's `1-Drafts`
-folder in **UGC Deals**, cuts them (dead space + best take, the level-1 edit), and uploads each cut to
-**UGC Deals - AI Cuts**, a folder tree that mirrors UGC Deals:
+Vincent hands over videos the way he would to a VA: during the day he adds rows to **Edit queue**, a Google
+Sheet in **UGC Deals - AI Cuts**, with a link to each raw and any notes. Every night a scheduled Claude session
+edits exactly what's on the queue, nothing else, and uploads each cut to **UGC Deals - AI Cuts**, in a folder
+tree that mirrors UGC Deals:
 
 ```
 UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
   → UGC Deals - AI Cuts/Trybe/Ritual/IMG_6934 - stop wasting money on vitamins_cut.mp4
   → UGC Deals - AI Cuts/Trybe/Ritual/IMG_6934 - stop wasting money on vitamins_captions.mp4
 ```
+
+Folders are no longer searched for new raws; a raw is edited only when it's on the queue.
+
+## The Edit queue
+
+One row per job. Only **Video** is needed:
+
+| Column | What to put |
+|---|---|
+| Video | A Drive link to a raw, several links, or a link to a folder (every video in it). |
+| Campaign | Optional. Where the cut goes, e.g. `Trybe/Ritual`. Blank: the raw's own folder under UGC Deals, without `1-Drafts`. |
+| Copies | Optional. How many copies of the finished cut you want (duplicates). Blank = 1. |
+| Captions | Optional. `Yes` (clean + captioned), `Only` (captioned only), `No`. Blank: the campaign's setting below. |
+| Notes | Anything you'd tell an editor: "use the second take of the hook", "cut the part about pricing", "add the Vugola logo", "hook text off". |
+| Status | Leave blank. Type `Redo` to have a row done again. The runner writes Working, Done, Check, Question, Failed or Tomorrow. |
+| Result | Written by the runner: links to the cuts and anything worth a look. |
+| Done on | Written by the runner. |
+
+- **Notes** are read by the nightly session, which follows the video-edit skill (`.claude/skills/video-edit/SKILL.md`): best take, captions, hook text from your scripts, overlays from your b-roll and campaign assets, word-by-word text, a logo. Zooms and SFX aren't built; a note asking for one gets the rest done and says so in Result.
+- **Question** means a note or link didn't make sense: Result says what to fix. Fix the row and clear Status (or set `Redo`).
+- **Tomorrow** means the night's time ran out; the row goes first the next night.
+- Raws must be shared "anyone with the link" (UGC Deals is, and its files inherit it).
 
 - **Captions** are optional, per campaign. Set them in `overnight.json`:
   ```
@@ -41,8 +64,8 @@ UGC Deals/Trybe/Ritual/1-Drafts/IMG_6934.MOV
   - **Failed:** couldn't be done; Note says why. A failure is logged once, not every night it repeats.
   - **Tomorrow:** the night's time ran out before this one started.
 - **Notification:** each night's run is its own Claude session. Its last message is a short summary, and with notifications on it pushes to your phone.
-- **Each raw is cut once:** every upload is tagged with its raw's Drive id, and the runner checks those tags before cutting. Delete a cut in Drive to have it made again the next night.
-- **Which raws:** videos in a `1-Drafts` / `1_Drafts` folder (or a subfolder of one), uploaded on or after `start_date` in `overnight.json`, not under `_Archive`, and without "reference" in the name. Older raws are left alone; to cut a backlog, run it by hand with an earlier `--since`.
+- **Each row is done once:** every upload is tagged with its queue job, and the runner checks those tags before cutting, so a run that stops part-way never makes a cut twice. Set a row's Status to `Redo` to have it made again.
+- **Which raws:** only the ones on the Edit queue.
 - **Time:** about 2.5 min per 3-min raw, plus about 1–2 min for captions. The first captioned video of a night also downloads the 1.6 GB caption speech model (a minute or two). A night is capped at `max_hours` (5); anything left goes first the next night.
 
 ## Why it needs its own Drive token
@@ -80,38 +103,41 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
 
 ## Nightly run (what the scheduled session does)
 
-The scheduled task's prompt points here. Steps for that session:
+The scheduled task's prompt points here. Use California time for every date (`TZ=America/Los_Angeles`). `<date>` is today's date, `W` is `output/nightly/<date>`.
 
-1. **Check the token:** `python3 -I pipeline/gdrive.py check`. If it fails, cut nothing. Reply with the error in one line and the setup step that fixes it.
-2. **Work out `SINCE`:** the later of `start_date` in `pipeline/overnight.json` and 14 days ago, as `YYYY-MM-DD`.
-3. **List Drive with the Google Drive connector** (`search_files`, `excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Root id is `drive_root_id` in `overnight.json`.
-   - Videos: `'<root>' in ancestors and mimeType contains 'video/' and createdTime >= '<SINCE>T00:00:00Z'`
-   - Folders: `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`
-   - Script docs (no date filter: scripts are written before filming): `'<root>' in ancestors and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or mimeType = 'text/plain')`
-
-   Save every page as a JSON file in `output/nightly/<date>/listing/`. A page too large to show inline is already saved to a file: copy that file. Write a page shown inline to a file as-is.
-4. **Build the manifest:**
+1. **Check the token:** `python3 -I pipeline/gdrive.py check`. If it fails, edit nothing. Reply with the error in one line and the setup step that fixes it. If it prints a token expiry under 2 days away, say so in the reply.
+2. **Read the queue:** `python3 -I pipeline/editqueue.py pending W/pending.json --mark`. This sets each row's Status to Working. If it lists 0 rows, reply "Nothing on the edit queue tonight." and stop.
+3. **Read each row's notes and decide how it's made.** Edit `W/pending.json`:
+   - A note that only changes settings: set `captions` (`both`, `captions-only`, `off`), `hook_text` (`on`, `off`), `copies` or `campaign` on that row. Leave `how` as `batch`.
+   - A note that needs a hand edit (a particular take, a cut section, overlays, a logo, word-by-word text, or anything else in the video-edit skill): set `how` to `manual`.
+   - A note you can't act on, or that is unclear: `python3 -I pipeline/editqueue.py mark <row> Question "<what's unclear, in one line>"`, and leave the row out (set `how` to `skip`).
+   - No notes: leave the row as it is.
+4. **List Drive with the Google Drive connector** (`excludeContentSnippets: true`, `pageSize: 100`, every page until there's no `nextPageToken`). Save every result as a JSON file in `W/listing/`, as-is (a result too large to show inline is already saved to a file: copy that file).
+   - Folders under UGC Deals, for paths (`drive_root_id` in `overnight.json`): `'<root>' in ancestors and mimeType = 'application/vnd.google-apps.folder'`.
+   - Each queued video: `get_file_metadata` with its id.
+   - Each queued folder: `'<folder id>' in parents and mimeType contains 'video/'`.
+   - Script docs, for hook text, in the drafts folders the queued raws are in: `'<drafts folder id>' in parents and (mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' or mimeType = 'text/plain')`. Read each with `read_file_content` and save what it returns, as-is, to `W/scripts/<id>.txt`. Each raw gets the script docs in its drafts folder (or a folder between it and the raw) automatically; step 5 lists any doc not saved yet.
+5. **Build the manifest:** `python3 -I pipeline/editqueue.py manifest W/pending.json W/manifest.json W/listing/*.json`. For each problem it prints (no video at a link, not a video), mark that row Question with the reason.
+6. **Cut the batch rows.** Run this as a background command and wait for it to finish:
    ```
-   python3 -I pipeline/drive_listing.py output/nightly/<date>/manifest.json output/nightly/<date>/listing/*.json --since=<SINCE>
+   HF_HUB_DISABLE_XET=1 python3 -I pipeline/overnight.py W/manifest.json W
    ```
-   If it lists 0 raws, reply "No new raws tonight." and stop.
-
-   It also lists the script docs in those raws' drafts folders. Read each one with the connector (`read_file_content`, the doc's id). Save what it returns, as-is, to `output/nightly/<date>/scripts/<id>.txt`. A doc you can't read is left out; its raws get no hook text from it, and the sheet says so.
-5. **Cut and upload.** Run this as a background command, then wait for it to finish:
+   Finished videos are skipped, so if it stops part-way, run the same command again. Then write the results to the queue: `python3 -I pipeline/editqueue.py finish W/night.json`.
+7. **Make the manual rows** with the video-edit skill, following each row's notes, into `W/manual/<row>/`. Upload each finished file and fill the row:
    ```
-   HF_HUB_DISABLE_XET=1 python3 -I pipeline/overnight.py output/nightly/<date>/manifest.json output/nightly/<date>
+   python3 -I pipeline/editqueue.py upload <row> <file> [<file> ...] --campaign=<Campaign/Path> --status=Done --note="<what was done, and anything not done>"
    ```
-   Raws already cut are skipped, so if it stops part-way, run the same command again.
-6. **Reply.** This is the push notification, so keep it short:
-   - the AI Edits sheet's link;
-   - one line per new cut: campaign, raw name, raw → cut length, whether it has captions, its hook text (or why none), and any judgement call worth a look, quoted;
-   - failures with their reason;
-   - anything deferred to tomorrow.
+   Use `--status=Check` when something is worth a look, and say what in `--note`. For copies, pass the same file once per copy, with names ending ` (copy 2).mp4` and so on.
+8. **Reply.** This is the push notification, so keep it short:
+   - the Edit queue link (`python3 -I pipeline/editqueue.py sheet`);
+   - one line per row: what was made, and anything worth a look, quoted;
+   - Questions and Failures with their reason;
+   - anything left for tomorrow.
 
 ## By hand
 
 ```
-python3 -I pipeline/drive_listing.py manifest.json listing/*.json --since=2026-12-01   # backlog
+python3 -I pipeline/drive_listing.py manifest.json listing/*.json --since=2026-12-01   # a whole folder search, e.g. a backlog
 python3 -I pipeline/overnight.py manifest.json output/backlog --limit=5                  # first five only
 python3 -I pipeline/overnight.py manifest.json output/test --no-upload                   # no Drive writes, no token needed
 ```
@@ -119,7 +145,8 @@ python3 -I pipeline/overnight.py manifest.json output/test --no-upload          
 ## Files
 
 - `overnight.json`: the settings (root folder, output folder name, start date, which folders and names count, time cap).
-- `drive_listing.py`: turns connector search results into the manifest.
+- `editqueue.py`: the Edit queue sheet: makes it, reads the rows to do, builds the manifest from them, and writes results back.
+- `drive_listing.py`: turns a folder search into a manifest (the old way, now only used by hand).
 - `overnight.py`: cuts each raw (`batch.py`'s level-1 edit), adds its script's hook text (`hooktext.py`) and captions (`captions.py`) per the campaign's settings, uploads it, and adds its row to the AI Edits sheet.
 - `gdrive.py`: the Drive and Sheets API client. It needs only the standard library, uploads resumably (a dropped connection carries on from the last chunk Drive confirmed), and reads its token from the three environment variables.
 
