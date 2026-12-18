@@ -43,7 +43,9 @@ class Drive:
         if missing:
             raise DriveError('missing environment variables ' + ', '.join(missing) +
                              ': add them in the Claude-Edits environment settings (see pipeline/OVERNIGHT.md), then start a new session')
-        return cls(*(os.environ[k] for k in need))
+        # Values pasted from a template often keep its wrapping, e.g. GDRIVE_CLIENT_ID=<123-abc...>;
+        # Google then answers "OAuth client was not found". Strip whitespace, quotes and angle brackets.
+        return cls(*(os.environ[k].strip().strip('<>"\'').strip() for k in need))
 
     # ---------- HTTP ----------
     def _auth(self):

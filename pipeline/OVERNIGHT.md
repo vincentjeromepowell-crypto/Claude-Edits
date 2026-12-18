@@ -75,7 +75,7 @@ Reading and downloading raws is done by the connector and by the raws' "anyone w
    GDRIVE_CLIENT_SECRET=...
    GDRIVE_REFRESH_TOKEN=...
    ```
-   Never paste them into a chat. Environment variables can be read by commands run in this environment's sessions; `drive.file` keeps that to the runner's own folder. You can revoke the token at any time at myaccount.google.com/permissions.
+   Paste each value bare, with no `<` `>` or quotes around it. Never paste them into a chat. Environment variables can be read by commands run in this environment's sessions; `drive.file` keeps that to the runner's own folder. You can revoke the token at any time at myaccount.google.com/permissions.
 6. **Check it.** Start a new session in Claude-Edits and ask it to "check the Drive token" (`python3 -I pipeline/gdrive.py check`). The first check creates **UGC Deals - AI Cuts** in My Drive. Drag it into UGC Deals if you like; the runner finds it wherever it is.
 
 ## Nightly run (what the scheduled session does)
