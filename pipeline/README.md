@@ -340,6 +340,21 @@ Not built: zooms or moves on the backgrounds, transitions (the reference cuts ha
   applies the volume, so 0.18 lands ~15-18 dB under him whatever the song's mastering (measured -18.1 dB on IMG_7056),
   with a 1.5 s fade-out. The greenscreen composite is made without the music, so the song is mixed once, on top.
 
+## AI images (`gemini_image.py`)
+
+Makes the script doc's `[IMG-ID]` images straight from Google's Gemini API, one PNG per prompt.
+
+```
+python3 -I pipeline/gemini_image.py script.txt output/<batch>/assets      # every IMG-ID: "prompt" in the doc
+python3 -I pipeline/gemini_image.py --prompt="..." --id=IMG-X output/<batch>/assets
+python3 -I pipeline/gemini_image.py --models                              # image models the key can use
+```
+
+- **Model:** the newest Gemini `flash-image` model the key lists, unless `--model=` names one. Each image's model and prompt are logged in `gemini_images.json`.
+- **Shape:** the ratio written in the prompt ("… No text, no logos. 16:9."), else 16:9; `--aspect=` overrides.
+- **Key:** a network secret on the environment (host `generativelanguage.googleapis.com`, header `x-goog-api-key`), added by the proxy; `GEMINI_API_KEY` is used instead when set.
+- **Placement:** `[IMG]` cues go full width above the head, `"x": 60, "y": 110, "w": 960`, as in the Wuffes golden-retriever edit (Dec 2026).
+
 ## Overnight runner
 
 The overnight runner cuts new raws from the UGC Deals `1-Drafts` folders every night and uploads the cuts to Drive.
