@@ -1,7 +1,7 @@
-"""Greenscreen (level 6): cut Vincent out of his background and put him over photos, screenshots or clips,
-a new background per section, with his cut-out moved and resized per section (the @editwithlynn
+"""Greenscreen (level 6): cut the creator out of their background and put them over photos, screenshots or clips,
+a new background per section, with the cut-out moved and resized per section (the @editwithlynn
 "mysterious Instagram" look). Works on any take: a real greenscreen is keyed by colour, anything else
-(his room) is matted by a video-matting model (Robust Video Matting, RVM).
+(an ordinary room) is matted by a video-matting model (Robust Video Matting, RVM).
 
 A plan says, per section, the words that start it, what goes behind him and where he sits:
 

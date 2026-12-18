@@ -1,0 +1,12 @@
+drive.google.com
+drive.usercontent.google.com
+huggingface.co
+cdn-lfs.huggingface.co
+cdn-lfs.hf.co
+cas-bridge.xethub.hf.co
+cas-server.xethub.hf.co
+us.aws.cdn.hf.co
+api.tokscript.com
+www.pinterest.com
+i.pinimg.com
+cdn.shopify.com

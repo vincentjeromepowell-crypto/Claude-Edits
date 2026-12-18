@@ -1,14 +1,14 @@
 """Minimal Google Drive client for the overnight runner (stdlib only).
 
 Why not the Drive connector: it refuses uploads over ~7 MB, and a finished cut is 20-90 MB.
-This talks to the Drive API directly with an OAuth refresh token that Vincent adds once to the
+This talks to the Drive API directly with an OAuth refresh token that the creator adds once to the
 Claude-Edits environment (see pipeline/OVERNIGHT.md):
 
   GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN
 
 The token is meant to have the `drive.file` scope: it can only see and change files and folders this
 runner created. It can't read or delete anything else in the Drive. So uploads go into a folder tree
-the runner owns ("UGC Deals - AI Cuts"); Vincent may move that folder anywhere, the runner keeps access.
+the runner owns (config.json drive.output_folder_name); the creator may move that folder anywhere, the runner keeps access.
 
 Every upload carries appProperties {src: <raw Drive file id>}: that is the runner's memory of what is
 done, so a fresh cloud session each night knows which raws are already cut without any local state.
@@ -42,7 +42,7 @@ class Drive:
         missing = [k for k in need if not os.environ.get(k)]
         if missing:
             raise DriveError('missing environment variables ' + ', '.join(missing) +
-                             ': add them in the Claude-Edits environment settings (see pipeline/OVERNIGHT.md), then start a new session')
+                             ': add them in the settings of your editing environment (see pipeline/OVERNIGHT.md), then start a new session')
         # Values pasted from a template often keep its wrapping, e.g. GDRIVE_CLIENT_ID=<123-abc...>;
         # Google then answers "OAuth client was not found". Strip whitespace, quotes and angle brackets.
         return cls(*(os.environ[k].strip().strip('<>"\'').strip() for k in need))
@@ -121,7 +121,7 @@ class Drive:
         return self._json('POST', '/drive/v3/files', dict(fields='id,name,webViewLink'), meta)
 
     def root(self, name):
-        """The runner's output folder: found by its role tag wherever Vincent moved it, else created in My Drive."""
+        """The runner's output folder: found by its role tag wherever the creator moved it, else created in My Drive."""
         hit = self.search(f"appProperties has {{ key='role' and value='ai-cuts-root' }} and mimeType={q_str(FOLDER)}")
         return hit[0] if hit else self.folder(name, None, dict(role='ai-cuts-root'))
 
@@ -203,6 +203,8 @@ class Drive:
         return json.loads(out or b'{}')
 
 if __name__ == '__main__':      # `python3 -I pipeline/gdrive.py check` : confirm the token works
+    import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import config
     d = Drive.from_env()
-    r = d.root(os.environ.get('GDRIVE_ROOT_NAME', 'UGC Deals - AI Cuts'))
+    r = d.root(os.environ.get('GDRIVE_ROOT_NAME') or config.drive('output_folder_name', 'AI Cuts'))
     print('token ok; output folder:', r.get('webViewLink') or r['id'], '; cuts uploaded so far:', len(d.done_sources()))
