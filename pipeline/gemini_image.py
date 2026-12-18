@@ -33,10 +33,14 @@ def call(path, body=None):
         with urllib.request.urlopen(req, context=ctx(), timeout=180) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
-        msg = e.read().decode(errors='replace')[:400]
+        msg = e.read().decode(errors='replace')[:1500]
         if e.code in (400, 401, 403) and 'API key' in msg:
             sys.exit('Gemini API key missing or refused. Add it as a network secret on the environment: host '
                      'generativelanguage.googleapis.com, header x-goog-api-key.\n' + msg)
+        if e.code == 429 and 'free_tier' in msg and 'limit: 0' in msg:
+            sys.exit('Gemini says this key is on the free tier, which allows no image generation (limit 0). '
+                     'Turn on billing for the key\'s project in Google AI Studio (Get API key > Set up billing), '
+                     'then run again; the same key keeps working.')
         sys.exit(f'Gemini API {e.code}: {msg}')
 
 
@@ -55,7 +59,7 @@ def pick_model():
     if not ms: sys.exit('The key lists no Gemini image model.')
     ver = lambda m: [float(x) for x in re.findall(r'(\d+(?:\.\d+)?)', m)[:1]] or [0]
     flash = [m for m in ms if 'flash' in m] or ms
-    return sorted(flash, key=lambda m: (ver(m), 'preview' not in m))[-1]
+    return sorted(flash, key=lambda m: (ver(m), 'preview' not in m, 'lite' not in m))[-1]
 
 
 def prompts_from(text):
