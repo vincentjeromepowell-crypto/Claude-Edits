@@ -57,7 +57,7 @@ The rendered result is not committed; it lives in `output/`, which git ignores.
 
 Setup: the Claude-Edits cloud environment's setup script installs everything below, and puts the font at `/usr/local/share/fonts/edit/TikTokSans-standard.ttf` (use that path in specs).
 
-Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-python-headless pillow numpy scipy fonttools brotli pytesseract`, and the fonts TikTok Sans (from Google Fonts, or the npm package `@fontsource-variable/tiktok-sans`) and Noto Color Emoji.
+Requirements: ffmpeg (with libx264), Python packages `faster-whisper opencv-python-headless pillow pillow-heif numpy scipy fonttools brotli pytesseract`, and the fonts TikTok Sans (from Google Fonts, or the npm package `@fontsource-variable/tiktok-sans`) and Noto Color Emoji.
 
 ## Level 1: dead space + best take (automatic)
 

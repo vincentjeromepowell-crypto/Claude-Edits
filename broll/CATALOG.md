@@ -1,6 +1,6 @@
 # B-roll catalog
 
-156 files in the `_B Roll` Drive folder, described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
+180 files in the `_B Roll` Drive folder, described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
 
 
 ## Apps & Payouts
@@ -74,6 +74,30 @@
 |---|---|---|---|---|
 | Dogs Eating.MOV | Golden dog eating from a bowl on the floor; camera swings in from a crate at the start | 2.7 s | use 1.5-2.7 s | `12uaKXwHCTXe6Ut84jIAdJdCLYsoRhOkK` |
 | Dogs waiting at door.MOV | Two dogs (golden + grey/white pit) waiting outside a glass door, looking up at the camera | 6.7 s | use 3.5-6.7 s | `1osz9-tZRgw6jzlh7wC9VR0mEePOwWWrC` |
+| IMG_0579.HEIC | Sunny dog-park area with wood chips and picnic table: a woman in a plaid shirt stands feeding/handling the gray-and-white pit bull on a red leash. | image | Pit bull with a woman (not him). Not the golden. | `1_FDptFOXHRLdke-GXmmCgIlk8YA2IfQD` |
+| IMG_0588.HEIC | Same dog-park spot: woman in plaid crouches, the gray-and-white pit bull sits facing her on a red leash. | image | Training/sit moment with the pit bull. | `1jnqlIRnEo0x75Bso5GAchm9QE2IAfYm7` |
+| IMG_0592.HEIC | Same spot: woman crouches and smiles at the gray-and-white pit bull, who looks up at her (treat moment). | image | 'Giving him a treat' with the pit bull. | `1MIihL_jFyYv0DDDBZNxHuXd1gfXCONhX` |
+| IMG_0605.PNG | Phone screenshot of a photo: him (black hoodie) standing on a sidewalk by a mural wall holding the gray-and-white pit bull on an orange leash. | image | Him with the pit bull, full body. Screenshot: crop off the phone status bar. | `1Ifr2LJKc5GRl7qPPet2AtkSx0mW-AGVm` |
+| IMG_0606.PNG | Near-identical screenshot to IMG_0605: him with the gray-and-white pit bull on the leash by the mural. | image | Alt of IMG_0605. | `1tYjsdIM8D1tv30a2akNn3PP6FE2oh1qJ` |
+| IMG_2350.HEIC | Grass park: a woman in a denim vest kneels and holds the front paws of the gray-and-white pit bull standing up on its hind legs. | image | Happy/active pit bull, standing up. | `1Dx3is3_xtSBdglfMc_Oc3LPqOCOhtNhc` |
+| IMG_2351.HEIC | Same as IMG_2350: woman kneeling, the gray-and-white pit bull up on hind legs with paws in her hands. | image | Alt of IMG_2350. | `1XZR6WED1uRMbwB_RWV98eB0k8Zd9gAdN` |
+| IMG_2352.HEIC | Same series: the gray-and-white pit bull up on hind legs, front paws on the woman's hands, looking off. | image | Alt of IMG_2350. | `1iQTg0-dIInDolIytvpsAfR-oHgjZOYaV` |
+| IMG_2379.HEIC | Through a glass door: the golden retriever and the gray-and-white pit bull lying side by side on a concrete backyard with a wood fence and a ball. | image | Both dogs together. Window reflections on the edges. | `1Avi1zIY1VQw2NzhnZndb2tYBc_0vi4pf` |
+| IMG_2380.HEIC | Closer version of IMG_2379: the golden retriever and the gray-and-white pit bull sitting together on the concrete yard, ball in front. | image | Best 'my two dogs' photo. | `1V7IDIYz890fFNNcA_wTgIKKBv4pTf27B` |
+| IMG_2428.HEIC | Wide backyard through the window: both dogs lying far off by the wood fence and basketball hoop. | image | Wide/establishing; dogs are small. | `14LrLOOOkk5AAXcWZWazOSWX6RFzdF61Q` |
+| IMG_6015.JPG | the golden retriever stepping out of the door of a dark gray plastic dog house on the patio, another dog behind it inside. | image, horizontal | Horizontal. Dog-house product shots. | `10Rny_HJq3_pHHH_CdoM9YZXhbRG6KQTh` |
+| IMG_6016.JPG | the gray-and-white pit bull poking its head out of the dog house door, the golden's body in the foreground blur. | image, horizontal | Horizontal; messy framing. | `1UGU-W5ey77WhCwnDQb0St6DkQgUKwl1S` |
+| IMG_6017.JPG | the golden retriever lying inside the dog house looking out the door; the gray-and-white pit bull's head at the right edge. | image, horizontal | Horizontal. | `1JecOboS3rGxQ_Wxv7hrO0oY5Bg8Pknf6` |
+| IMG_6018.JPG | Close-up: the golden retriever with tongue out, head through the dog house door. | image, horizontal | Cutest dog-house shot; horizontal. | `1Zv3LCmagUvvFbnOUf607_lekKLBnj6z4` |
+| IMG_6019.JPG | the golden retriever in the dog house door (tongue out) and the gray-and-white pit bull sitting beside it looking up at the camera. | image, horizontal | Both dogs + dog house. His slide sandal at the bottom. | `1BmT0wf47etU0VlMVDCl7RCeArwJD-H8Z` |
+| IMG_6020.JPG | Wider: the whole dark gray dog house with the golden retriever looking out the door, the gray-and-white pit bull at the right edge. | image, horizontal | Shows the whole dog house. Copy is also in the Wuffes folder. | `1m6U_CTxyB_l6xDYOhM2RQIow_HuRlaT1` |
+| IMG_6210.JPG | Looking down into the open dog house: the gray-and-white pit bull lying on a beige blanket inside. | image, horizontal | Inside-the-dog-house shot. | `1v27CsvVEtFWuuJ51OSqvP6x-ZXHgZVNG` |
+| IMG_6211.JPG | Near-identical to IMG_6210: the gray-and-white pit bull on the blanket inside the open dog house, looking up. | image, horizontal | Alt of IMG_6210. | `1PmKOHfoe0n7QjAbVzPZjzQzGLc1F13DA` |
+| IMG_9480.HEIC | From above on a sidewalk: the gray-and-white pit bull sits looking up, his slides at the bottom. | image | POV 'my dog' shot of the pit bull. | `1sW5AkBUAO1aXrVtfJXzPWGKfaCQxq5cs` |
+| IMG_9483.HEIC | Close-up from above: the gray-and-white pit bull's face (white muzzle, gray ears) looking up. | image | Pit bull face close-up. | `1ojBO215ooqtDhXKCvm8fLDOZVkpaXobT` |
+| IMG_9484.HEIC | From above on concrete: the golden retriever sitting with head down. | image | Works for 'stiff/low energy' lines. Copy in the Wuffes folder. | `1yWqx1Fv4DuSggRnKF211LByvnuUEibXS` |
+| IMG_9486.HEIC | From above on a sidewalk by bushes: the golden retriever sitting, looking up at the camera. | image | Golden POV. Copy in the Wuffes folder. | `1XANi4DTaBonvhQGFmO9xIabR7l-wyEm3` |
+| IMG_9487.HEIC | From above on the sidewalk: the golden retriever sitting upright looking at the camera, full body. | image | Used in the Wuffes video (slot below). Copy in the Wuffes folder. | `1QLkCpJpwP2elnTfnCAMVxNe0RDWVDN7d` |
 
 ## Sprinting
 

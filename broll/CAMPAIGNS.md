@@ -1,6 +1,6 @@
 # Campaign assets catalog
 
-260 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
+282 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
 
 
 ## Tech UGC/Arnold AI
@@ -27,7 +27,34 @@
 | 1796220806560-8p0m0c.mp4 | Downloaded AI ad: fake news alert "man loses 120 lbs to win back wife", couch scene, Chisel physique picker on a phone, wedding and beach shots | 36.7 s | reference only: someone else's ad, not to reuse | `1_DMohHAjXgob6P5Keh4DMz3461UCbpYF` |
 | IMG_6919.MOV | Grey knit beanie: tapes his mouth with duct tape, then sits at the laptop with head in hand (52 s) | 52.3 s | hook | `1WV6DtsFu5-Am1sl836g_aVjjB6U5QLZO` |
 | IMG_6920.MOV | Same clip as Arnold AI/IMG_6920.MOV (blue tape) | 78.0 s | copy of Tech UGC Reaction/Taped mouth 2 | `1XvtrEhyVKoEgiMQyStjFSVDYrNJq0UVl` |
+| IMG_7130.MOV | Phone in hand, App Store 'Today' tab open (a TikTok LIVE Fest feature card at top); thumb hovers, nothing typed yet. | 5.5 s | Start of the App Store download sequence: 'go to the App Store'. Other apps' cards are visible; keep it short. | `1TLPqnJfxGwflVrgo-N_78cY8Wyyp0zf4` |
+| IMG_7131.MOV | Searches 'chisel' in the App Store, results list, taps into the Chisel: Build Your Physique page (4.2 stars, 'Build your dream body' screenshots). | 7.7 s | 'Search Chisel in the App Store' — clean product-page reveal ~4-7 s. | `1NuzFh0nxuzgnMPH2WJrDmbwfPkDA57Qk` |
+| IMG_7132.MOV | Chisel App Store page with the install sheet up ('Double Click to Install', Confirm with Side Button). | 4.2 s | 'Download it' / 'it's free to download' beat right after IMG_7131. **Blur:** Sheet shows the Apple ID email line: blur it. | `1FxL6B-rZevudoK6m1Z17miAqvS9DSBBh` |
+| IMG_7133.MOV | Chisel onboarding: 'What's your main goal?' (build muscle, lose weight, get stronger, gain weight) with physique photos; thumb scrolls the options. | 6.6 s | 'It asks you your goal' line. | `1AbRw3LvNaSJKnOkPC8TWHr7JhnXlG7zW` |
+| IMG_7134.MOV | Onboarding run: main goal → male/female → 'Pick your physique' list of physique photos scrolled through (~6-15 s). | 15.4 s | 'You pick the physique you want' — physique list from ~6 s. | `1zWGXkiAhjJqSkigBl9l_QvtIlqStYl2e` |
+| IMG_7135.MOV | Onboarding: goal → male/female → 'How old are you?' → 'Roughly how lean are you?' → height and weight picker (5'9", 200). | 14.9 s | Quick montage of the setup questions; height/weight at ~14 s. | `1B17iJI7WSAGmGazmC0EWPSn_ITVNzeB4` |
+| IMG_7136.MOV | Onboarding: goal (selected) → male/female → 'How long have you been training?' → age → 'Where do you train?'. | 10.7 s | Alternative take of the setup questions; 'where do you train' at ~8-10 s. | `1q0OSFHuIwvKuhgjoq6xhoIesOVsYUBaU` |
+| IMG_7137.MOV | Onboarding: 'How many days a week can you train?' → 'How active are you outside workouts?' → height and weight picker scrolled (6'2"/5'9"/6'1", 200) → 'Build my plan' button. | 27.4 s | 'Tell it how many days you can train' and the 'build my plan' tap at the end. | `1zM49cMUl_rhnBNwuWgGPrhUQSR_B0BAo` |
+| IMG_7138.MOV | Result: 'Gym Athletic' summary, 'Your Gym Athletic plan' with a physique photo and targets, 'based on 40+ sports science studies', 'tracks your workouts and your food', plan-adapts list, FAQ; orange 'Start your 7-day free trial' button. | 17.9 s | Payoff: the plan it built (~4 s), the science line (~7 s), food tracking (~11 s). Free-trial CTA throughout. **Blur:** Subscription price shows near the bottom at ~4 s: crop or blur if no prices. | `1wWQtTCd-E7UblnO02yR3GjW3EazoLb24` |
 | ScreenRecording_11-29-2026 20-37-33_1.mp4 | Chisel app screen recording: home (Classic Aesthetic 45%, Lower day), food log with calories, workouts, progress ring, muscle map | 41.4 s | card slot; speed 2-3 | `18BAl_DxMDkvRbEJsQmA04IJN_Q7HFWj7` |
+
+## Tech UGC/Jogbot
+
+| File | Shows | Length | Use | Id |
+|---|---|---|---|---|
+| IMG_7106.MOV | Laptop screen filmed on phone: browser on jogbot.ai, JogBot logo on a blank-ish white page; pen points at the logo. | 5.7 s | 'Go to jogbot.ai' opener. Screen glare, slightly tilted. | `1ZgoSc7R1aOWEejB8clXrDLmXB7UW8Lkp` |
+| IMG_7107.MOV | Close-up of the JogBot home headline 'What can I do for you?' with subtext (find you money, hide your data from scammers, find deals, do your job); nav: Computer, Chat, Pricing; pen points. | 5.2 s | The headline/value line; tight crop, readable. | `1j4fp2h_HsSfDmQU4fazHjj5AaaJ3lbhJ` |
+| IMG_7108.MOV | JogBot Chat page: 'Chat — Ask anything' with suggestion chips Find money (Popular), Hide my data (Trending), Shopping, Employees; pen points at them. | 5.5 s | 'It can find you money, hide your data…' feature list. | `14CApKHGOtU_Ko5SiciYYr8RH9pnrpS4X` |
+| IMG_7109.MOV | Chat page with a long prompt typed in the box: search the internet for everything about me, list every data broker and people-search site exposing my info, give the opt-out link for each. | 8.2 s | 'I asked it to find every site selling my data' — shows the prompt. | `1HKlmbNcUEt78liYIkHYt65X6jd1ajs7I` |
+| IMG_7110.MOV | Pen taps the 'Computer' tab next to Chat at the top of JogBot. | 4.7 s | 'Switch to Computer mode' beat; 4 s. | `1Hyo9_qbk71tIzV4F0ni5ZDJteYDesiab` |
+| IMG_7111.MOV | Computer mode home 'What can I do for you?': empty box, model dropdown opens (~5 s), then the data-broker prompt is in the box; pen points. | 11.6 s | Typing/entering the prompt in Computer mode. | `1sIzloihsjTArqmX0niPqqBSImGmDLipf` |
+| IMG_7112.MOV | Close-up of the prompt box with the data-broker prompt and a Faster/Smarter speed picker open; pen picks. | 4.7 s | 'Set it to smarter' detail. | `19CcLlr1b03m_ED_QyqIYatlJ_w8M5ImF` |
+| IMG_7113.MOV | Tight close-up: prompt box ('List every data broker… give me the exact opt-out'), 'Smarter' selected, pen taps send. | 4.1 s | The send tap; 4 s. **Blur:** An 'Upgrade' button is at top right. | `1MbuWgM-O0GARVixqPxKS3EWQJ_5CoIRN` |
+| IMG_7114.MOV | JogBot working: the prompt at top of the chat with a running task/status line under it while it searches. | 15.6 s | 'Then it goes to work' — waiting/working beat; static, speed up if used. | `15zMI2z4Mv48yplfApCVyyz3c70ik25Xr` |
+| IMG_7115.MOV | Results: 'The shared registry lists 20 sources with official opt-out pages… no company was contacted', 'Let's take back your personal information', count 20, then a long scrolled list of data brokers (Whitepages, Spokeo, BeenVerified, PeopleFinders, Intelius, Acxiom, Epsilon, Experian Marketing, LiveRamp…) each with 'Official opt-out'. | 13.3 s | Proof payoff: '20 sites have my info' (~1-3 s), scroll of the list (~5-13 s). **Blur:** The list names real companies; fine to show, but don't zoom on any single brand as a claim. | `1_ylwV0S-6tKcnvgl95ZfHsemcQF64tyP` |
+| IMG_7116.MOV | Bottom of results (Experian Marketing Services, LiveRamp, 'Recheck every week'), 'Continue this conversation' box with a follow-up typed: recheck every week and resubmit until my info is gone; pen points. | 6.6 s | 'And you can tell it to recheck every week' line. | `17IZUB4ms0Ad1-IzJ1qz8WWLy1fCIe-PZ` |
+| IMG_7117.MOV | Same 'Continue this conversation' box with a different follow-up: go to each of those sites and submit the removal request; pen points. | 5.3 s | 'Then tell it to go remove you from each one'. | `1rpcJETgAWkkxichs1ohS_fRRYflUygx4` |
+| IMG_7118.MOV | Tilted close-up: follow-up 'Write the exact removal request to send to each one' in the Continue box; pen points. | 3.3 s | Alt follow-up; 3 s. | `1HpUjlkrWBmzEhmW-CbBlMHutGcz_gxAG` |
 
 ## Tech UGC/Landing Site
 
