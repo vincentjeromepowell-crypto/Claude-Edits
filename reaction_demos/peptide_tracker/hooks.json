@@ -1,0 +1,602 @@
+{
+  "campaign": "Peptide Tracker: reaction demos",
+  "paths": {
+    "reaction_library": "output/_reaction",
+    "app_shots": "output/_app_shots/peptide_tracker",
+    "font": "",
+    "output": "output/peptide_tracker_rd"
+  },
+  "naming": "PT_RD_{id:02d}.mp4",
+  "timing": {
+    "reaction": 3.0,
+    "beats": [
+      2.1,
+      2.1,
+      2.1,
+      2.1,
+      2.6
+    ],
+    "reaction_min": 2.0,
+    "reading_wps": 5.0,
+    "reading_pad": 0.2
+  },
+  "hooks": [
+    {
+      "id": 1,
+      "mood": "surprised",
+      "text": "Wait there's one app for my whole routine? No more sticky notes"
+    },
+    {
+      "id": 2,
+      "mood": "surprised",
+      "text": "Wait there's one app for my whole routine? No more 6 alarms"
+    },
+    {
+      "id": 3,
+      "mood": "surprised",
+      "text": "Wait there's one app for my whole routine? No more texting myself reminders"
+    },
+    {
+      "id": 4,
+      "mood": "relieved",
+      "text": "POV you finally stopped running your routine out of your calendar"
+    },
+    {
+      "id": 5,
+      "mood": "relieved",
+      "text": "POV you finally stopped running your routine out of sticky notes"
+    },
+    {
+      "id": 6,
+      "mood": "relieved",
+      "text": "POV you stopped setting 6 alarms for one routine"
+    },
+    {
+      "id": 7,
+      "mood": "surprised",
+      "text": "Wait I don't have to keep this in my Notes app anymore?"
+    },
+    {
+      "id": 8,
+      "mood": "relieved",
+      "text": "Me deleting the 6 alarms I set for one routine",
+      "clip": "reaction-typing-fist-pump-excited.mov"
+    },
+    {
+      "id": 9,
+      "mood": "relieved",
+      "text": "Me realizing my Sunday reset is one screen now",
+      "clip": "reaction-typing-idea-finger-up-cream-beanie.mov"
+    }
+  ],
+  "moods": {
+    "surprised": [
+      "surprised"
+    ],
+    "relieved": [
+      "relieved"
+    ]
+  },
+  "cta": "Free on iPhone, Android & web \u00b7 peptidetracker.ai",
+  "screens": {
+    "01": {
+      "file": "01-today-demo.png",
+      "drive_id": "",
+      "url": "https://orchid-flight-bcf.notion.site/image/attachment%3A1f549312-97fc-4cdd-a4cd-ff4496697a9e%3A01-today-demo.png?table=block&id=42b2f095-f1cb-816c-b818-f331e928604b&spaceId=4934f927-de41-4b09-bdfc-6e45449b6f74&cache=v2",
+      "crop": [
+        34,
+        34,
+        866,
+        1838
+      ],
+      "corner_radius": 72
+    },
+    "02": {
+      "file": "02-schedule-demo.png",
+      "drive_id": "",
+      "url": "https://orchid-flight-bcf.notion.site/image/attachment%3Af8a2e35e-42bd-4405-b20a-6e87c754e14f%3A02-schedule-demo.png?table=block&id=42b2f095-f1cb-8157-a12f-c8a25201905b&spaceId=4934f927-de41-4b09-bdfc-6e45449b6f74&cache=v2",
+      "crop": [
+        34,
+        34,
+        866,
+        1838
+      ],
+      "corner_radius": 72
+    },
+    "03": {
+      "file": "03-log-details-demo.png",
+      "drive_id": "",
+      "url": "https://orchid-flight-bcf.notion.site/image/attachment%3A6cc4e2ee-043b-4642-9f2b-d27f761b065a%3A03-log-details-demo.png?table=block&id=42b2f095-f1cb-810e-b78c-f47e82357f05&spaceId=4934f927-de41-4b09-bdfc-6e45449b6f74&cache=v2",
+      "crop": [
+        34,
+        34,
+        866,
+        1838
+      ],
+      "corner_radius": 72
+    },
+    "04": {
+      "file": "04-caught-up-demo.png",
+      "drive_id": "",
+      "url": "https://orchid-flight-bcf.notion.site/image/attachment%3A267d6359-3201-487a-9e40-7940ba8930a6%3A04-caught-up-demo.png?table=block&id=42b2f095-f1cb-8192-bab8-db1f3bda361e&spaceId=4934f927-de41-4b09-bdfc-6e45449b6f74&cache=v2",
+      "crop": [
+        34,
+        34,
+        866,
+        1838
+      ],
+      "corner_radius": 72
+    }
+  },
+  "beats": [
+    {
+      "screen": "01",
+      "label": "What's next + when",
+      "box": [
+        44,
+        394,
+        762,
+        572
+      ],
+      "focus": [
+        403,
+        483
+      ],
+      "zoom": [
+        1.0,
+        1.04
+      ],
+      "free_top": true,
+      "focus_frame_y": 960,
+      "note": "top half of Today; box around the Morning (8:00 AM) and Evening (8:00 PM) cards"
+    },
+    {
+      "screen": "01",
+      "label": "One tap when it's done",
+      "box": [
+        84,
+        1080,
+        748,
+        1194
+      ],
+      "focus": [
+        416,
+        1137
+      ],
+      "zoom": [
+        1.04,
+        1.08
+      ],
+      "pan_from_prev": true,
+      "free_top": true,
+      "note": "pans down from beat 1 to the lower half; box on the white Mark done button under Morning stack"
+    },
+    {
+      "screen": "03",
+      "label": "Every log saved with the date",
+      "box": [
+        76,
+        576,
+        790,
+        822
+      ],
+      "focus": [
+        433,
+        699
+      ],
+      "zoom": [
+        1.0,
+        1.08
+      ],
+      "note": "box on Jan 7, 2026 and 8:00 AM"
+    },
+    {
+      "screen": "02",
+      "label": "The whole week on one screen",
+      "box": [
+        48,
+        1222,
+        356,
+        1280
+      ],
+      "focus": [
+        202,
+        1251
+      ],
+      "zoom": [
+        1.0,
+        1.08
+      ],
+      "note": "box on Mon, Wed, Fri at 8pm (Item 4)"
+    },
+    {
+      "screen": "04",
+      "label": "Know when you're caught up",
+      "box": [
+        172,
+        290,
+        660,
+        368
+      ],
+      "focus": [
+        416,
+        329
+      ],
+      "zoom": [
+        1.0,
+        1.08
+      ],
+      "note": "box on You're all caught up; this beat holds 2.6 s",
+      "free_top": true,
+      "focus_frame_y": 760
+    }
+  ],
+  "style": {
+    "hook": {
+      "sizes": [
+        72,
+        68,
+        64
+      ],
+      "max_width": 940,
+      "center_y": 450,
+      "band": [
+        0.15,
+        0.35
+      ]
+    },
+    "label": {
+      "size": 60,
+      "fallback_sizes": [
+        56,
+        52
+      ],
+      "max_width": 960,
+      "center_y": 320,
+      "scrim": {
+        "alpha": 0.72,
+        "solid_to": 300,
+        "fade_to": 560
+      }
+    },
+    "cta": {
+      "size": 44,
+      "lines": [
+        "Free on iPhone, Android & web",
+        "peptidetracker.ai"
+      ],
+      "center_y": 1450,
+      "margin_left": 40,
+      "margin_right": 140,
+      "margin_bottom": 300,
+      "pad_x": 34,
+      "pad_y": 18,
+      "radius": 34,
+      "pill_opacity": 0.62
+    },
+    "box": {
+      "width": 6,
+      "halo": 3,
+      "radius": 22
+    },
+    "focus_frame_y": 960
+  },
+  "clip_gate": {
+    "min_conf": 80
+  },
+  "reaction_clips": [
+    {
+      "file": "reaction-shocked-hands-on-head-black-tee.mov",
+      "drive_id": "1lhYxtQd-sLfEEV90ZhCDaeAuCQyh4cSH",
+      "mood": "surprised",
+      "start": 0.0,
+      "crop": [
+        190,
+        0,
+        890,
+        1582
+      ],
+      "check": "pass",
+      "note": "whiteboard with handwriting at the left edge: the crop keeps it out. Peak 0.75-2.0 s.",
+      "end": 1.95
+    },
+    {
+      "file": "reaction-shocked-hands-on-head-quarter-zip.mov",
+      "drive_id": "1VpXSO9GG5JMHo8SylXhimO07IZJ9GDek",
+      "mood": "surprised",
+      "start": 0.0,
+      "crop": [
+        190,
+        0,
+        890,
+        1582
+      ],
+      "check": "pass",
+      "note": "same room as the black tee clip: crop keeps the whiteboard out. Hands up 1.25 s, peak 1.5-3.0 s.",
+      "end": 3.0
+    },
+    {
+      "file": "reaction-shocked-hands-on-head-grey-beanie.mov",
+      "drive_id": "141pmXz9FsE3D1J2Ql1-YMlF86hwPEI7d",
+      "mood": "surprised",
+      "start": 2.0,
+      "crop": null,
+      "check": "pass",
+      "note": "no whiteboard in this angle. Stare, then hands to head 2.75 s, hold to 4.75 s.",
+      "end": 5.0
+    },
+    {
+      "file": "reaction-open-laptop-surprised-grey-beanie.mov",
+      "drive_id": "1RBcc4wgEabZ6t7M7KnG9DGyGL6_jdV2J",
+      "mood": "surprised",
+      "start": 4.0,
+      "crop": [
+        0,
+        0,
+        900,
+        1600
+      ],
+      "check": "pass",
+      "note": "whiteboard at the right edge: the crop keeps it out. Hands to face 4.75-6.0 s.",
+      "end": 6.3
+    },
+    {
+      "file": "reaction-mind-blown-temples-grey-beanie.mov",
+      "drive_id": "1g9ohdqaUIlUJOsfkMb1TXPGYh_2OfSYb",
+      "mood": "surprised",
+      "start": 1.6,
+      "crop": [
+        0,
+        0,
+        900,
+        1600
+      ],
+      "check": "pass",
+      "note": "whiteboard at the right edge: the crop keeps it out. Fingers on temples, mouth open 3.25-4.5 s.",
+      "end": 4.6
+    },
+    {
+      "file": "reaction-disbelief-glasses-lift.mov",
+      "drive_id": "1JCnYRNT0M7dIh0aaoGmW4JgYbQpRMUNz",
+      "mood": "surprised",
+      "start": 0.4,
+      "crop": [
+        0,
+        0,
+        730,
+        1298
+      ],
+      "check": "spare",
+      "note": "whiteboard right of his head; the crop that removes it cuts his hand and upscales 1.5x. Spare only."
+    },
+    {
+      "file": "reaction-overwhelmed-hands-on-head-grey-beanie.mov",
+      "drive_id": "11JvtjEN4TV4JdCdV7xPHM7N_ZdOiI0BQ",
+      "mood": "stressed",
+      "start": 1.2,
+      "crop": [
+        0,
+        0,
+        900,
+        1600
+      ],
+      "check": "pass",
+      "note": "stressed, not relieved"
+    },
+    {
+      "file": "reaction-reading-laptop-shrug-grey-beanie.mov",
+      "drive_id": "1PxcXHYNFlGtquJv_U2YJSZSGROv1POiM",
+      "mood": "neutral",
+      "start": 2.5,
+      "crop": [
+        0,
+        0,
+        900,
+        1600
+      ],
+      "check": "pass",
+      "note": "small shrug; weak reaction | OCR \"iff\" at 4.7 s is a false positive (hand/sleeve), checked by eye",
+      "ocr_ignore": [
+        "iff"
+      ]
+    },
+    {
+      "file": "reaction-annoyed-white-tee.mov",
+      "drive_id": "1Km2ueu5MinMYd8LrsKK94nLZyl09vCru",
+      "mood": "annoyed",
+      "start": 1.0,
+      "crop": null,
+      "check": "fail",
+      "note": "whiteboard with handwriting behind him"
+    },
+    {
+      "file": "reaction-open-laptop-shocked-cream-beanie.mov",
+      "drive_id": "1BwlnPZMkSa14t7EidwJjBq_4WUNIeySg",
+      "mood": "surprised",
+      "start": 2.0,
+      "check": "brand_ok",
+      "note": "Levi's logo patch on the beanie, in frame the whole clip | hands to head 3.75-4.75 s",
+      "end": 4.75
+    },
+    {
+      "file": "reaction-open-laptop-one-finger-cream-beanie.mov",
+      "drive_id": "1eoUtUFELmt0q_PyKnjGLjlBJXGjeiu9S",
+      "mood": "surprised",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "Levi's logo patch on the beanie"
+    },
+    {
+      "file": "reaction-typing-idea-finger-up-cream-beanie.mov",
+      "drive_id": "1Gck5oYtEUgePH7EYZdfG5TiVe2b5UfAb",
+      "mood": "idea",
+      "start": 1.5,
+      "check": "brand_ok",
+      "note": "Levi's logo patch on the beanie | finger up at 3.5 s",
+      "end": 4.0
+    },
+    {
+      "file": "reaction-stressed-hands-on-head-cream-beanie.mov",
+      "drive_id": "1XpkXdgKNT4wy-eszZPY6hrjbdsF0Lb7W",
+      "mood": "stressed",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "Levi's logo patch on the beanie"
+    },
+    {
+      "file": "reaction-typing-fist-pump-excited.mov",
+      "drive_id": "1mbveGb04neD5t1CrhgufYnp-C6SiQOZg",
+      "mood": "excited",
+      "start": 3.3,
+      "check": "brand_ok",
+      "note": "ST LOUIS lettering on the hoodie | glasses off, mouth open, hands up 3.5-6.0 s; no actual fist pump in this take",
+      "end": 6.0
+    },
+    {
+      "file": "reaction-confused-hand-on-head-grey-beanie.mov",
+      "drive_id": "1gAX0MZ6f-_mEy9TpWPfzf5rjIgBqOAqk",
+      "mood": "confused",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "navy hoodie with a lettered graphic print"
+    },
+    {
+      "file": "reaction-head-in-hands-grey-beanie.mov",
+      "drive_id": "1gMhZcifo5NmkmfpjmQLcPcuuyp0xBAxq",
+      "mood": "stressed",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "navy hoodie with a lettered graphic print"
+    },
+    {
+      "file": "reaction-exasperated-hand-on-forehead-grey-beanie.mov",
+      "drive_id": "15XQlYfEBw8KI2I071q87znMqXByPXUBV",
+      "mood": "stressed",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "navy hoodie with a lettered graphic print"
+    },
+    {
+      "file": "reaction-frustrated-hands-behind-head-grey-beanie.mov",
+      "drive_id": "1ylSg5fLw2dOCZIHIY3DO_BL882lX3XYp",
+      "mood": "stressed",
+      "start": 0,
+      "check": "brand_ok",
+      "note": "NEW YORK graphic print on the hoodie"
+    }
+  ],
+  "compliance": {
+    "allowed_exact": [
+      "peptidetracker.ai"
+    ],
+    "banned_patterns": [
+      "peptides?",
+      "\\bpeps?\\b",
+      "\\bdos(e|es|ed|ing|age)\\b",
+      "protocols?",
+      "\\bcycl(e|es|ed|ing)\\b",
+      "\\bstack(s|ed|ing)?\\b",
+      "inject",
+      "\\bshots?\\b",
+      "\\bvials?\\b",
+      "syringe",
+      "needle",
+      "\\bmix(es|ed|ing)?\\b",
+      "reconstitut",
+      "bac water",
+      "\\b\\d+\\s*(mg|mcg|iu|units?|ml|cc)\\b",
+      "weight[ -]?loss",
+      "lose weight",
+      "losing weight",
+      "fat loss",
+      "\\bresults?\\b",
+      "it works",
+      "\\bsafe(ly|ty)?\\b",
+      "\\$\\s?\\d",
+      "\\d+\\s*(dollars|usd|bucks)",
+      "\\bprices?\\b",
+      "\\bpricing\\b",
+      "per month",
+      "/mo\\b",
+      "subscription",
+      "\\d(\\.\\d)?\\s*(stars?|\u2605)",
+      "\\bratings?\\b",
+      "\\brated\\b",
+      "\u2605|\u2b50",
+      "\\b\\d+(\\.\\d+)?\\s*[km]\\+?(?![a-z])",
+      "\\d[\\d,]*\\+?\\s*(users|people|downloads|members|customers)",
+      "\\bmillions?\\b",
+      "semaglutide",
+      "tirzepatide",
+      "retatrutide",
+      "cagrilintide",
+      "liraglutide",
+      "ozempic",
+      "wegovy",
+      "mounjaro",
+      "zepbound",
+      "saxenda",
+      "\\bglp\\b",
+      "glp-?1",
+      "\\bbpc\\b",
+      "bpc-?157",
+      "\\btb-?500\\b",
+      "thymosin",
+      "\\bhgh\\b",
+      "growth hormone",
+      "\\bcjc\\b",
+      "ipamorelin",
+      "sermorelin",
+      "tesamorelin",
+      "\\bmk-?677\\b",
+      "ibutamoren",
+      "\\bnad\\+?",
+      "\\baod\\b",
+      "mots-?c",
+      "ghk",
+      "melanotan",
+      "\\bpt-?141\\b",
+      "bremelanotide",
+      "kisspeptin",
+      "epitalon",
+      "semax",
+      "selank",
+      "dsip",
+      "\\bigf\\b",
+      "hcg",
+      "testosterone",
+      "\\btrt\\b",
+      "steroids?",
+      "\\bsarms?\\b",
+      "anavar",
+      "insulin",
+      "metformin",
+      "\\bdrugs?\\b",
+      "\\bcompounds?\\b",
+      "\\bmeds?\\b",
+      "medication",
+      "prescription"
+    ]
+  },
+  "stills": {
+    "hooks": [
+      1,
+      7
+    ],
+    "times": [
+      1.5,
+      5,
+      13
+    ]
+  },
+  "brands_allowed": true,
+  "allow_reuse": true,
+  "mood_fallback": {
+    "relieved": [
+      "excited",
+      "idea",
+      "neutral",
+      "surprised"
+    ]
+  }
+}
