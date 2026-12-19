@@ -214,6 +214,8 @@ class Background:
     def __init__(self, s):
         self.s = s; self.still = None; self.gen = None; self.last = None
         bg = s['bg']
+        if bg == 'keep':                 # his own background: composite() uses the frame itself (Eagle Flip #10, Dec 2026)
+            return
         if bg.startswith('#'):
             c = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
             self.still = np.empty((H, W, 3), np.float32); self.still[:] = c

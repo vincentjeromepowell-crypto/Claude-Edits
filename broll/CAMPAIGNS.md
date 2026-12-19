@@ -1,6 +1,6 @@
 # Campaign assets catalog
 
-282 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
+298 files in the campaigns' `Assets and Overlays` folders (Drafts and Review are left out), described from frames of each one. Made by `pipeline/catalog.py`; edit descriptions in `catalog.json` and run `catalog.py md`. In an overlay plan use `"src": "drive:<id>"`.
 
 
 ## Tech UGC/Arnold AI
@@ -172,6 +172,27 @@
 |---|---|---|---|---|
 | IMG_5601.MOV | Adamans tennis bracelet laid along a wood desk, camera tracking along it from the black Adamans pouch | 7.9 s | cutaway | `13qYwAk0Jv9hIztyRXPkH4Ko-i46Xyml-` |
 | IMG_5602.MOV | Adamans bracelet in a circle on the black Adamans logo pouch, slow push in | 4.7 s | cutaway, hero shot | `1RZX8t7-Z2rNn6LdckVXqRW2acvD81X2w` |
+
+## Trybe/Eagle Flip/Assets and Overlays
+
+| File | Shows | Length | Use | Id |
+|---|---|---|---|---|
+| IMG_5692.PNG | eagleflip.com product page screenshot: EagleFlip 2.0 distance lens hero | image | #10 green-screen background | `1rrarnBJuKRxNdrgDoelGzcpWNbMFU17T` |
+| IMG_5693.PNG | eagleflip.com bundle screenshot: Buy 3 get 3 FREE $117 with six prescriptions picked | image | Bundle card | `1ClLc3LAcvWI_SfqgRgjg_yiataDUtQel` |
+| IMG_7157.MOV | Black 'OKH Glasses' box held over a desk | 6.0 s | Another brand's box: don't use in Eagle Flip edits; OKH Glasses logo | `1Oe_MQuIBNUkZi21RHhZXP0zcMif9nney` |
+| IMG_7158.MOV | Black 'Stick-on Lens +2.75' case turned in hand over a desk | 10.2 s | Only if confirmed as Eagle Flip packaging | `1UPkPk5jkH2FVKcXIzmLm7sVbFRvr4YkZ` |
+| IMG_7159.MOV | Same 'Stick-on Lens' case opened to show two clear lenses inside | 7.6 s | Unboxing beat; confirm packaging is Eagle Flip first | `1LenXrIzt0BXaD5P31De2Uj2Iqeyh5Fb2` |
+| IMG_7160.MOV | Open lens case with two clear stick-on lenses, macro | 4.3 s | Product close-up | `1SrKm387EEUL1iESWewWS2rEvMTtkm0lV` |
+| IMG_7161.MOV | Clear stick-on lens held and turned between fingers over a desk (B1-ish peel/hold) | 8.4 s | Peel / hold the lens beat | `1MANa7oiGgvcWTfOTke1Z66xcKQmI54c2` |
+| IMG_7162.MOV | Ray-Ban aviators handled and set down on a desk, top-down | 14.7 s | Sunglasses B-roll; Ray-Ban logo on lens | `1_bXWdxRO50AZlWaJCg4RfT89x5F7Ums6` |
+| IMG_7163.MOV | Hands pressing a stick-on lens inside Ray-Ban aviator lenses on a desk, top-down (B2); pressing 3-7.5 s and 10-14.5 s | 16.9 s | B2 stick-on cutaway: start 2.6; Ray-Ban logo on lens | `1qoyOKs5TzTsZzmKglZT7wHT74guDcRg4` |
+| IMG_7164.MOV | Stick-on lens pressed into clear wire-frame glasses on a desk | 17.6 s | Stick-on in regular glasses | `1jXx3DMWbI7eP_gsznCYBw-eTBBtaODKt` |
+| IMG_7165.MOV | Smoothing the lens on clear wire-frame glasses with a finger, close | 10.9 s | Smoothing beat | `1EiVbMhQvVdkfqirXkEQX0Eo59fZ64zy0` |
+| IMG_7171.MOV | Rinsing Ray-Ban aviators under a bathroom tap (B6) | 14.6 s | B6 rinse; Ray-Ban logo on lens | `1EqqARCUMo-PPj7GIinNFwOcV_QQhmW_T` |
+| IMG_7173.MOV | POV street scene, Ray-Bans raised up to the lens of the camera (through-the-lens look) | 5.1 s | B4 POV through the sunglasses | `1izMULqqvFBGkB_HxfMmT38X1hT8y2Ov2` |
+| IMG_7175.MOV | POV street with a stop sign and hedge, 2.5 s | 2.5 s | B4 POV (blurry or sharp, check); street signs | `1p38sxJUrYQ2gBHXoUcVzPv-TyTXMMNTA` |
+| IMG_7176.MOV | POV street pan, focus shifting, stop sign and trees | 5.8 s | B4 blurry → sharp POV; street signs | `1jwfuV_9OqJs_amU_Sk5UHz-z02XV9KnA` |
+| ScreenRecording_12-18-2026_16-07-35_1.mp4 | eagleflip.com product page screen recording: dropdown open 2-5 s, Buy 2 get 1 at 6-10 s, Buy 3 get 3 at 12-14 s, six prescriptions picked 16-29 s (B5) | 30.2 s | B5 dropdown / bundle shot; start 1.5 dropdown, 8.5 bundles, 11.5 buy 3 get 3 | `1NZH_QyGXGSTr_tRYR99uOEAuRrbWLvCh` |
 
 ## Trybe/Fur Life
 

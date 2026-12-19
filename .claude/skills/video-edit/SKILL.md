@@ -245,6 +245,6 @@ For the "watch me do … with one hand" tape format: `python3 -I pipeline/tape.p
 
 ## Not built yet
 
-Zooms and punch-ins and SFX are still to build. Clone split-screens exist only inside the hook × body × CTA assembly.
+Zooms and punch-ins and SFX are still to build. Clone composites: `pipeline/clone.py`; silent shot sequences: `pipeline/sequence.py` (see `pipeline/README.md`).
 Build these only when one of the creator's brand videos needs them. Features are built in order of importance to their brands, not in level order.
 When a brief, script or reference reel calls for one, tell the creator that video needs it and offer to build it then. Never fake it.

@@ -300,7 +300,10 @@ if not layers and not spec['videos'] and not spec.get('aroll_color'):
         if o.get('crop'):
             cx, cy, cw, ch = o['crop']; crop = f'crop=iw*{cw}:ih*{ch}:iw*{cx}:ih*{cy},'
         if o['video']:
-            cmd += ['-ss', f"{o['start']:.3f}", '-i', o['src']]
+            # read only as much of the recording as its window needs: a longer input kept the output going
+            # on a frozen frame until the recording ran out (Eagle Flip #8/#9, Dec 2026: 16 s cut → 31 s file)
+            need = (o['out'] - o['in'] + 2) / 30 * o['speed']
+            cmd += ['-ss', f"{o['start']:.3f}", '-t', f"{need:.3f}", '-i', o['src']]
             head = f"setpts=(PTS-STARTPTS)/{o['speed']},fps=30,{crop}"
             tail = f"scale={o['w']}:{o['h']}:flags=lanczos,format=rgba,tpad=start={o['in']}"   # padded, not re-timed: a pts offset made overlay's frame count skip ~80 frames
         else:
