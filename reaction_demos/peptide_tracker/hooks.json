@@ -59,8 +59,7 @@
     {
       "id": 8,
       "mood": "relieved",
-      "text": "Me deleting the 6 alarms I set for one routine",
-      "clip": "reaction-typing-fist-pump-excited.mov"
+      "text": "Me deleting the 6 alarms I set for one routine"
     },
     {
       "id": 9,
@@ -483,6 +482,141 @@
       "start": 0,
       "check": "brand_ok",
       "note": "NEW YORK graphic print on the hoodie"
+    },
+    {
+      "file": "reaction-relieved-exhale-head-back-black-tee-grey-beanie.mov",
+      "drive_id": "17v7b8R0_AxzBuAII-tXpSHA4sLSU2FWE",
+      "drive_name": "IMG_7201.MOV",
+      "mood": "relieved",
+      "start": 0.8,
+      "end": 3.8,
+      "crop": null,
+      "check": "pass",
+      "note": "eyes closed, head tips back, breathes out; face stays in frame | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-relieved-laugh-head-tilt-black-tee-grey-beanie.mov",
+      "drive_id": "1m24Sca2Wp7W8TSnSaTyWpzsHybDwVqAl",
+      "drive_name": "IMG_7202.MOV",
+      "mood": "relieved",
+      "start": 2.0,
+      "end": 5.0,
+      "crop": null,
+      "check": "pass",
+      "note": "laugh with head tilt and hand to head, ends on a big smile to camera | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-happy-smile-side-glance-black-tee-grey-beanie.mov",
+      "drive_id": "1_PLNmPp_nyM05vf5k7suxVUDrsXYS1Ve",
+      "drive_name": "IMG_7203.MOV",
+      "mood": "happy",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "warm smile, glances aside, back to camera; mild | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-relieved-phew-forehead-wipe-black-tee-grey-beanie.mov",
+      "drive_id": "1hvQDyQVtNNvYiAYe-FscDxT5pQjC9eqd",
+      "drive_name": "IMG_7204.MOV",
+      "mood": "relieved",
+      "start": 0.5,
+      "end": 3.5,
+      "crop": null,
+      "check": "pass",
+      "note": "arm wipes forehead, exhale, hand on head smiling | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-relieved-lean-back-hands-behind-head-black-tee-grey-beanie.mov",
+      "drive_id": "1sFbgl8n_7Gn9hIK2HQoxmqBGf2tCy6eW",
+      "drive_name": "IMG_7205.MOV",
+      "mood": "relieved",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "leans back hands behind head, content; face is smaller in frame | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window | OCR \"all\" at 3.37 s is a false positive (wall slats), checked by eye",
+      "ocr_ignore": [
+        "all"
+      ]
+    },
+    {
+      "file": "reaction-phone-tapping-focused-black-tee-grey-beanie.mov",
+      "drive_id": "1sinoIosN99S-WDiJ_O6zFn5s6Wxj9DUo",
+      "drive_name": "IMG_7206.MOV",
+      "mood": "tapping",
+      "start": 1.0,
+      "end": 4.0,
+      "crop": null,
+      "check": "pass",
+      "note": "taps phone, looks down; no smirk, weak as a reaction | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-skeptical-smirk-hands-clasped-black-tee-grey-beanie.mov",
+      "drive_id": "1PWqb757M8C5O8RhfviIPLqr8move0YEL",
+      "drive_name": "IMG_7207.MOV",
+      "mood": "skeptical",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "smirk and head tilt, hands clasped | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-amused-eyebrows-raised-black-tee-grey-beanie.mov",
+      "drive_id": "18hQE53QzJlz3ac4J-p3yfixMn-MsAgHo",
+      "drive_name": "IMG_7208.MOV",
+      "mood": "amused",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "eyebrows up, smiling, talking | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-skeptical-side-eye-eyebrow-raise-black-tee-grey-beanie.mov",
+      "drive_id": "1boQOMXha4uAsKdDynSEr3MU3GktWlG0B",
+      "drive_name": "IMG_7209.MOV",
+      "mood": "skeptical",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "deadpan, side glance, eyebrow raise | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-pointing-at-phone-explaining-black-tee-grey-beanie.mov",
+      "drive_id": "1XGE9OXTDb0Z7xcSA-tpuVaivn64vRoxE",
+      "drive_name": "IMG_7210.MOV",
+      "mood": "pointing",
+      "start": 1.0,
+      "end": 4.0,
+      "crop": null,
+      "check": "pass",
+      "note": "points at phone screen, eyes wide, talking | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-happy-disbelief-hand-over-mouth-black-tee-grey-beanie.mov",
+      "drive_id": "1g9XJ0xSt4qVCknInwiMh2UAundiAVZPo",
+      "drive_name": "IMG_7211.MOV",
+      "mood": "surprised",
+      "start": 1.5,
+      "end": 4.5,
+      "crop": null,
+      "check": "pass",
+      "note": "hand over mouth, wide eyes | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
+    },
+    {
+      "file": "reaction-surprised-wide-eyes-phone-black-tee-grey-beanie.mov",
+      "drive_id": "1rwEteEsp4NHVXxP27uxLut-vndD9vAP3",
+      "drive_name": "IMG_7212.MOV",
+      "mood": "surprised",
+      "start": 2.0,
+      "end": 5.0,
+      "crop": null,
+      "check": "pass",
+      "note": "wide eyes, O mouth, looking at phone | frames reviewed at 0.5 s steps; dark room, no whiteboard writing, no brands/syringes seen; OCR gate runs on the window"
     }
   ],
   "compliance": {
@@ -593,6 +727,7 @@
   "allow_reuse": true,
   "mood_fallback": {
     "relieved": [
+      "happy",
       "excited",
       "idea",
       "neutral",

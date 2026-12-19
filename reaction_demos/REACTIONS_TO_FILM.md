@@ -28,3 +28,21 @@ The library is mostly shocked / surprised. The gaps are relieved and positive ex
 
 ## After filming
 Upload to the "Tech UGC Reaction" Drive folder (id 1-d42MjzGZVJj98Cs65UaZcs3JjcccKXx). In the next session, say they are there. Each clip is reviewed frame by frame and added to `reaction_demos/<campaign>/hooks.json` with its mood, start, end and check.
+
+## Filmed 2026-12-19 (IMG_7201-7212)
+Drive would not let the connector rename these (it can only edit files it created), so `hooks.json` uses the descriptive names below with the Drive file ids. Rename them in Drive by hand if you want them to match. The pipeline looks files up by id, so renaming is safe.
+
+| Drive name | Name in hooks.json | Mood |
+|---|---|---|
+| IMG_7201 | reaction-relieved-exhale-head-back-black-tee-grey-beanie | relieved |
+| IMG_7202 | reaction-relieved-laugh-head-tilt-black-tee-grey-beanie | relieved |
+| IMG_7203 | reaction-happy-smile-side-glance-black-tee-grey-beanie | happy |
+| IMG_7204 | reaction-relieved-phew-forehead-wipe-black-tee-grey-beanie | relieved |
+| IMG_7205 | reaction-relieved-lean-back-hands-behind-head-black-tee-grey-beanie | relieved |
+| IMG_7206 | reaction-phone-tapping-focused-black-tee-grey-beanie | tapping |
+| IMG_7207 | reaction-skeptical-smirk-hands-clasped-black-tee-grey-beanie | skeptical |
+| IMG_7208 | reaction-amused-eyebrows-raised-black-tee-grey-beanie | amused |
+| IMG_7209 | reaction-skeptical-side-eye-eyebrow-raise-black-tee-grey-beanie | skeptical |
+| IMG_7210 | reaction-pointing-at-phone-explaining-black-tee-grey-beanie | pointing |
+| IMG_7211 | reaction-happy-disbelief-hand-over-mouth-black-tee-grey-beanie | surprised |
+| IMG_7212 | reaction-surprised-wide-eyes-phone-black-tee-grey-beanie | surprised |
