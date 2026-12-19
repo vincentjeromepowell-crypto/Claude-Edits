@@ -436,3 +436,18 @@ python3 -I pipeline/assemble.py output/<product>/clips script.json output/<produ
 **Review page flags:** a part not found, coverage under 85% (you said it differently, or skipped part of it), ad-libs, clone hooks.
 
 **MERACH test (17 clips: body, 13 hooks incl. a two-take clone, 2 CTAs → 26 videos):** every part was found by content; file names were not used. Re-transcribed outputs say each line once, in script order, with the sprint kept.
+
+## Clone composite (`clone.py`, Dec 2026)
+
+Two takes from a locked-off camera, the creator matted (RVM) from the front take over the back take.
+`python3 -I pipeline/clone.py PLAN.json OUTDIR`. Plan: `front`, `back` (raw paths), `front_parts [[s,e]]`,
+`back_parts [[s,e(,speed)]]`, `back_volume`, `back_from` (seconds of the front shown as filmed before the back take
+starts, so the clone never walks through a shot where the mask would show: glasses, hands). End the last front part
+after the creator has fully walked out of frame, or he vanishes. Writes `<name>_cut.mp4`, `cut.json` and `result.json`,
+so `captions.py` and `overlays.py` work on it. Each part is a seeked input (one decoded take per part ran out of memory).
+
+## Silent shot sequences (`sequence.py`, Dec 2026)
+
+For no-voice videos: `python3 -I pipeline/sequence.py PLAN.json OUTDIR`, plan
+`{"shots":[{"src","start","dur","crop","speed","beat","mute"}],"audio":"silent"|"keep"}`. Each shot's `beat` is written
+to `caption_words.json` as one word spanning the shot, so an overlay plan places text with `"at": "<beat>"`.
