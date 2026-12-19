@@ -16,7 +16,7 @@ PLAN:
   `"until": "hook"` goes off at its end; text cards and cutaways then follow the cuts.
 - Writes OUTDIR/<name>.mp4 (the joined shots), OUTDIR/cut.json (one segment) and OUTDIR/<name>_cut.mp4.
 """
-import sys, os, json, subprocess
+import difflib, sys, os, json, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -27,6 +27,11 @@ W, H = 1080, 1920
 
 def main():
     plan = json.load(open(sys.argv[1])); outdir = sys.argv[2]; os.makedirs(outdir, exist_ok=True)
+    beats = [x['beat'].lower() for x in plan['shots'] if x.get('beat')]
+    for i, a in enumerate(beats):   # overlays.py matches words fuzzily: "stick" also finds "stick2" (S1, Dec 2026)
+        for b in beats[i + 1:]:
+            if a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.6:
+                sys.exit(f'beat names too alike for overlays.py to tell apart: {a!r} / {b!r}; rename one (press / smooth)')
     name = os.path.basename(os.path.normpath(outdir)); P = lambda f: os.path.join(outdir, f)
     keep = plan.get('audio', 'silent') == 'keep'
     cmd, fl, cat, words, t = ['ffmpeg', '-v', 'error', '-y'], [], '', [], 0.0
