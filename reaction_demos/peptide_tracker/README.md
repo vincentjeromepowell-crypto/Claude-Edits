@@ -64,6 +64,6 @@ into `_checks/` for a look. If the brand sends new screens, re-run both and upda
 ## Clip rules (updated)
 - `brands_allowed: true` (tech UGC): clips marked `brand_ok` may show brands; OCR text on them is logged, not failed. Whiteboard writing stays out (crop or skip).
 - `mood_fallback` lists backup expressions per mood; exact-mood hooks are assigned first. `allow_reuse` lets a clip repeat only when the whole pool is used.
-- Per clip `start` / `end`: the reaction must hold to the end of its window. If `end` is under start + 3 s the last frame is held with a slow push-in.
+- Per clip `start` / `end`: the reaction must hold to the end of its window. The reaction is exactly that long (max 3 s); nothing is held or pushed in.
 - `ocr_ignore`: OCR words reviewed by eye and cleared (listed with the reason in the clip note).
-- Reaction length is per hook: the clip's window (`end - start`), but at least the hook's reading time (words / `reading_wps` + `reading_pad`, floor `reaction_min`) and at most `timing.reaction`. The demo starts as soon as the reaction ends, so total length is 13-14 s.
+- Reaction length is per hook: exactly the clip window (`end - start`, max `timing.reaction`). No holds, freezes or push-ins; the demo starts when the reaction ends. A note is printed if a window is shorter than the hook's reading time (words / `reading_wps` + `reading_pad`).

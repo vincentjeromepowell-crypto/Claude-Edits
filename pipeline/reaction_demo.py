@@ -134,13 +134,17 @@ def clip_filter(clip):
 
 
 def react_frames(cfg, hook, clip):
-    """Reaction length in frames: the clip's reaction window, but never less than the time to read the hook
-    (words / reading_wps + pad, floor min) and never more than timing.reaction (the cap). Short windows are held on the last frame."""
+    """Reaction length in frames = the clip's reaction window (end - start), capped at timing.reaction.
+    No holds, no push-ins: the demo starts the moment the reaction ends. Reading time is only checked (see read_warning)."""
     T = cfg['timing']
-    cap = T['reaction']
-    win = (clip['end'] - clip['start']) if clip.get('end') else cap
+    win = (clip['end'] - clip['start']) if clip.get('end') else T['reaction']
+    return round(min(T['reaction'], win) * FPS)
+
+
+def read_warning(cfg, hook, n):
+    T = cfg['timing']
     need = max(T.get('reaction_min', 2.0), len(hook['text'].split()) / T.get('reading_wps', 5.0) + T.get('reading_pad', 0.2))
-    return round(min(cap, max(win, need)) * FPS)
+    return f'hook {hook["id"]}: reaction {n / FPS:.2f}s is shorter than the ~{need:.1f}s it takes to read the hook' if n / FPS < need - 0.05 else None
 
 
 def read_clip(path, clip, start, n):
@@ -151,18 +155,7 @@ def read_clip(path, clip, start, n):
     k = len(fr) // (W * H * 3)
     frames = fr[:k * W * H * 3].reshape(k, H, W, 3)
     if k == 0: sys.exit(f'{path}: no frames at {start}s')
-    if clip.get('end'):                                  # reaction ends before 3 s: freeze the last good frame
-        m = max(1, min(n, round((clip['end'] - start) * FPS)))
-        if k >= m and m < n:
-            frames = np.concatenate([frames[:m], np.repeat(frames[m - 1:m], n - m, 0)])[:n]
-            for j in range(m, n):                        # slow push-in so the hold does not look dead
-                z = 1 + 0.04 * (j - m + 1) / (n - m)
-                ch, cw = round(H / z), round(W / z)
-                y0, x0 = (H - ch) // 2, (W - cw) // 2
-                frames[j] = cv2.resize(frames[j][y0:y0 + ch, x0:x0 + cw], (W, H), interpolation=cv2.INTER_CUBIC)
-            k = n
-    if k < n:                                            # clip ends early: hold the last frame
-        frames = np.concatenate([frames, np.repeat(frames[-1:], n - k, 0)])
+    if k < n: sys.exit(f'{path}: only {k} frames from {start}s, need {n} (no holds are added: shorten the reaction or pick an earlier start)')
     return frames[:n]
 
 
@@ -546,6 +539,8 @@ def main():
             continue
         path = ensure(os.path.join(P['reaction_library'], c['file']), c.get('drive_id'))
         n = react_frames(cfg, h, c)
+        w = read_warning(cfg, h, n)
+        if w: print('  note: ' + w)
         if (c.get('end') or c['start'] + n / FPS) > probe_duration(path) + 0.05:
             problems.append(f'hook {h["id"]}: {c["file"]} is shorter than start + 3 s'); continue
         if a.sheets:
